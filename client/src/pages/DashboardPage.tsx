@@ -28,7 +28,7 @@ export const DashboardPage: React.FC = () => {
   } = useApp();
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="space-y-8 pb-12">
       
       {/* 1. Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-white/5">

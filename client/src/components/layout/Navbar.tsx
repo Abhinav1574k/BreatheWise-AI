@@ -105,7 +105,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileMenu, isMobileMenu
           {/* AI Quick CTA */}
           <Link
             to="/assistant"
-            className="hidden md:flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500/20 to-sky-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-semibold hover:border-emerald-400 transition-all shadow-glow-primary"
+            className="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500/20 to-sky-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-semibold hover:border-emerald-400 transition-all shadow-glow-primary"
           >
             <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
             <span>Ask AI Companion</span>

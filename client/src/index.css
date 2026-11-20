@@ -45,3 +45,27 @@
 .leaflet-popup-tip {
   background: #101923 !important;
 }
+
+/* Smooth scrolling for anchor links */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Focus ring for keyboard navigation */
+:focus-visible {
+  outline: 2px solid #10B981;
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* Recharts tooltip and legend text color override for dark theme */
+.recharts-default-tooltip {
+  background-color: #101923 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 12px !important;
+}
+
+.recharts-legend-item-text {
+  color: #94A3B8 !important;
+  font-size: 11px !important;
+}

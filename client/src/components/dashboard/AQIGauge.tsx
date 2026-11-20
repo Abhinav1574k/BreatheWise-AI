@@ -59,7 +59,7 @@ export const AQIGauge: React.FC<AQIGaugeProps> = ({
       </div>
 
       {/* Gauge and primary numbers */}
-      <div className="my-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+      <div className="my-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
         {/* Semi-circle SVG meter */}
         <div className="md:col-span-5 flex flex-col items-center justify-center">
           <div className="relative w-48 h-28 flex items-end justify-center">
@@ -103,7 +103,7 @@ export const AQIGauge: React.FC<AQIGaugeProps> = ({
         </div>
 
         {/* Narrative & Health Advisory */}
-        <div className="md:col-span-7 space-y-3.5">
+        <div className="md:col-span-7 space-y-4">
           <div className="p-3.5 rounded-xl bg-[#172330]/70 border border-white/5 space-y-1.5">
             <p className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
               <Info className="w-3.5 h-3.5 text-sky-400" />

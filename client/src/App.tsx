@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AppProvider } from './context/AppContext';
 import { Navbar } from './components/layout/Navbar';
@@ -8,14 +8,15 @@ import { ToastContainer } from './components/ui/ToastContainer';
 import { LocationModal } from './components/layout/LocationModal';
 
 import { LandingPage } from './pages/LandingPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { AssistantPage } from './pages/AssistantPage';
-import { PlannerPage } from './pages/PlannerPage';
-import { IndoorCoachPage } from './pages/IndoorCoachPage';
-import { MapPage } from './pages/MapPage';
-import { CommunityPage } from './pages/CommunityPage';
-import { ImpactPage } from './pages/ImpactPage';
-import { SettingsPage } from './pages/SettingsPage';
+
+const DashboardPage = React.lazy(() => import('./pages/DashboardPage').then(m => ({ default: m.DashboardPage })));
+const AssistantPage = React.lazy(() => import('./pages/AssistantPage').then(m => ({ default: m.AssistantPage })));
+const PlannerPage = React.lazy(() => import('./pages/PlannerPage').then(m => ({ default: m.PlannerPage })));
+const IndoorCoachPage = React.lazy(() => import('./pages/IndoorCoachPage').then(m => ({ default: m.IndoorCoachPage })));
+const MapPage = React.lazy(() => import('./pages/MapPage').then(m => ({ default: m.MapPage })));
+const CommunityPage = React.lazy(() => import('./pages/CommunityPage').then(m => ({ default: m.CommunityPage })));
+const ImpactPage = React.lazy(() => import('./pages/ImpactPage').then(m => ({ default: m.ImpactPage })));
+const SettingsPage = React.lazy(() => import('./pages/SettingsPage').then(m => ({ default: m.SettingsPage })));
 
 const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const location = useLocation();
@@ -41,8 +42,14 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
         {/* Mobile Drawer */}
         {isMobileMenuOpen && (
-          <div className="lg:hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm">
-            <div className="w-64 h-full bg-[#080D14] border-r border-white/10">
+          <div 
+            className="lg:hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
+            onClick={() => setIsMobileMenuOpen(false)}
+          >
+            <div 
+              className="w-72 h-full bg-[#080D14] border-r border-white/10 shadow-2xl animate-slide-in-left"
+              onClick={(e) => e.stopPropagation()}
+            >
               <Sidebar onCloseMobileMenu={() => setIsMobileMenuOpen(false)} />
             </div>
           </div>
@@ -66,6 +73,11 @@ export const App: React.FC = () => {
     <AppProvider>
       <BrowserRouter>
         <AppLayout>
+          <Suspense fallback={
+            <div className="flex items-center justify-center min-h-[60vh]">
+              <div className="w-8 h-8 border-2 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin" />
+            </div>
+          }>
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/dashboard" element={<DashboardPage />} />
@@ -78,6 +90,7 @@ export const App: React.FC = () => {
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
+          </Suspense>
         </AppLayout>
       </BrowserRouter>
     </AppProvider>

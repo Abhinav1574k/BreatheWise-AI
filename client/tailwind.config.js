@@ -39,7 +39,21 @@ export default {
         'glow-primary': '0 0 25px -5px rgba(16, 185, 129, 0.25)',
         'glow-secondary': '0 0 25px -5px rgba(56, 189, 248, 0.25)',
         'card': '0 4px 20px -2px rgba(0, 0, 0, 0.5)',
-      }
+      },
+      animation: {
+        'slide-in-left': 'slideInLeft 0.2s ease-out',
+        'fade-in': 'fadeIn 0.3s ease-out',
+      },
+      keyframes: {
+        slideInLeft: {
+          '0%': { transform: 'translateX(-100%)' },
+          '100%': { transform: 'translateX(0)' },
+        },
+        fadeIn: {
+          '0%': { opacity: '0', transform: 'translateY(8px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+      },
     },
   },
   plugins: [],

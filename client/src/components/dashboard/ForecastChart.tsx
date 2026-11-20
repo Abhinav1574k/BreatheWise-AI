@@ -51,7 +51,7 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ hourly }) => {
     if (active && payload && payload.length) {
       const data = payload[0].payload;
       return (
-        <div className="p-3 bg-[#101923]/95 border border-white/15 rounded-xl shadow-2xl backdrop-blur-md text-xs space-y-1.5 min-w-[160px]">
+        <div className="p-3 bg-[#101923]/95 border border-white/15 rounded-xl shadow-2xl backdrop-blur-md text-xs space-y-1.5 min-w-[180px]">
           <p className="font-semibold text-slate-200 border-b border-white/10 pb-1 flex items-center justify-between">
             <span>{label}</span>
             <span className={`text-[10px] px-1.5 py-0.5 rounded ${
@@ -62,7 +62,7 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ hourly }) => {
           </p>
           <div className="space-y-1 pt-1">
             <p className="flex justify-between">
-              <span className="text-slate-400">CPCB AQI:</span>
+              <span className="text-slate-400">Modelled AQI:</span>
               <span className="font-mono font-bold text-emerald-400">{data.aqi} ({data.category})</span>
             </p>
             <p className="flex justify-between">
@@ -144,7 +144,7 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ hourly }) => {
       </div>
 
       {/* Chart Canvas */}
-      <div className="h-64 sm:h-72 w-full pt-2">
+      <div className="h-72 sm:h-80 w-full pt-2">
         <ResponsiveContainer width="100%" height="100%">
           {activeTab === 'aqi' ? (
             <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>

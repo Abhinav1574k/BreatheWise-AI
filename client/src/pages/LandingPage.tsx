@@ -63,28 +63,28 @@ export const LandingPage: React.FC = () => {
       </nav>
 
       {/* 2. Hero Section */}
-      <section id="overview" className="relative pt-16 pb-24 px-4 sm:px-6 lg:px-8 overflow-hidden">
+      <section id="overview" className="relative pt-20 pb-28 px-4 sm:px-6 lg:px-8 overflow-hidden">
         {/* Glow backdrop circles */}
         <div className="absolute top-10 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-gradient-to-tr from-emerald-500/15 to-sky-500/15 rounded-full blur-3xl pointer-events-none" />
         
-        <div className="max-w-5xl mx-auto text-center space-y-6 relative z-10">
+        <div className="max-w-5xl mx-auto text-center space-y-8 relative z-10">
           <div className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs font-semibold">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Virtual Challenge 06: Urban Air Quality Assistant</span>
           </div>
 
-          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-white leading-[1.1]">
+          <h1 className="text-5xl sm:text-6xl lg:text-[5.25rem] font-extrabold tracking-tight text-white leading-[1.08]">
             The air around you tells a story.{' '}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-sky-400">
               We help you make smarter decisions.
             </span>
           </h1>
 
-          <p className="text-lg sm:text-xl text-slate-300 max-w-2xl mx-auto font-normal leading-relaxed">
-            Understand your air. Plan your day. Protect what matters. Integrated environmental intelligence powered by Gemini AI and authentic Indian CPCB standards.
+          <p className="text-base sm:text-xl lg:text-[1.35rem] text-slate-300 max-w-2xl mx-auto font-normal leading-relaxed mt-2">
+            Understand your air. Plan your day. Protect what matters. Environmental intelligence powered by Gemini AI, using modelled estimates evaluated against Indian CPCB methodology.
           </p>
 
-          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link
               to="/dashboard"
               className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-sm transition-all shadow-glow-primary flex items-center justify-center gap-2"
@@ -103,7 +103,7 @@ export const LandingPage: React.FC = () => {
         </div>
 
         {/* 3. Live Intelligence Preview Graphic */}
-        <div className="max-w-5xl mx-auto mt-14 relative z-10">
+        <div className="max-w-5xl mx-auto mt-10 relative z-10">
           <div className="p-2 sm:p-3 rounded-2xl bg-[#101923]/90 border border-white/10 shadow-2xl backdrop-blur-xl">
             <div className="flex items-center justify-between px-3 py-2 border-b border-white/5 text-xs text-slate-400">
               <div className="flex items-center space-x-2">
@@ -111,7 +111,7 @@ export const LandingPage: React.FC = () => {
                 <span className="font-semibold text-slate-300">Live City Simulation Preview: New Delhi NCR</span>
               </div>
               <span className="text-[11px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                CPCB NAQI Compliant
+                CPCB-Method Modelled Estimate
               </span>
             </div>
 
@@ -162,7 +162,7 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* 4. Features Section */}
-      <section id="features" className="py-20 px-4 sm:px-6 lg:px-8 border-t border-white/5 bg-[#080D14]">
+      <section id="features" className="py-24 px-4 sm:px-6 lg:px-8 border-t border-white/5 bg-[#080D14]">
         <div className="max-w-7xl mx-auto space-y-12">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
             <span className="text-xs font-semibold tracking-wider uppercase text-emerald-400">
@@ -179,18 +179,18 @@ export const LandingPage: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             
             {/* Feature 1 */}
-            <div className="p-6 rounded-2xl bg-[#101923] border border-white/5 hover:border-emerald-500/30 transition-all space-y-3 group">
+            <div className="p-6 rounded-2xl bg-[#101923] border border-white/5 hover:border-emerald-500/30 hover:shadow-glow-primary hover:-translate-y-0.5 transition-all space-y-3 group">
               <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-105 transition-transform">
                 <Wind className="w-5 h-5" />
               </div>
               <h3 className="text-lg font-bold text-white">Air Intelligence</h3>
               <p className="text-xs text-slate-400 leading-relaxed">
-                6-pollutant breakdown ($PM_{2.5}, PM_{10}, NO_2, SO_2, CO, O_3$), authentic Indian CPCB NAQI calculation, and 24-hour diurnal trend forecasting.
+                6-pollutant breakdown (PM₂.₅, PM₁₀, NO₂, SO₂, CO, O₃), CPCB-methodology modelled index calculation, and 24-hour diurnal trend forecasting.
               </p>
             </div>
 
             {/* Feature 2 */}
-            <div className="p-6 rounded-2xl bg-[#101923] border border-white/5 hover:border-emerald-500/30 transition-all space-y-3 group">
+            <div className="p-6 rounded-2xl bg-[#101923] border border-white/5 hover:border-emerald-500/30 hover:shadow-glow-primary hover:-translate-y-0.5 transition-all space-y-3 group">
               <div className="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400 group-hover:scale-105 transition-transform">
                 <Sparkles className="w-5 h-5" />
               </div>
@@ -201,7 +201,7 @@ export const LandingPage: React.FC = () => {
             </div>
 
             {/* Feature 3 */}
-            <div className="p-6 rounded-2xl bg-[#101923] border border-white/5 hover:border-emerald-500/30 transition-all space-y-3 group">
+            <div className="p-6 rounded-2xl bg-[#101923] border border-white/5 hover:border-emerald-500/30 hover:shadow-glow-primary hover:-translate-y-0.5 transition-all space-y-3 group">
               <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-105 transition-transform">
                 <CalendarClock className="w-5 h-5" />
               </div>
@@ -212,7 +212,7 @@ export const LandingPage: React.FC = () => {
             </div>
 
             {/* Feature 4 */}
-            <div className="p-6 rounded-2xl bg-[#101923] border border-white/5 hover:border-emerald-500/30 transition-all space-y-3 group">
+            <div className="p-6 rounded-2xl bg-[#101923] border border-white/5 hover:border-emerald-500/30 hover:shadow-glow-primary hover:-translate-y-0.5 transition-all space-y-3 group">
               <div className="w-10 h-10 rounded-xl bg-teal-500/10 border border-teal-500/20 flex items-center justify-center text-teal-400 group-hover:scale-105 transition-transform">
                 <Home className="w-5 h-5" />
               </div>
@@ -223,7 +223,7 @@ export const LandingPage: React.FC = () => {
             </div>
 
             {/* Feature 5 */}
-            <div className="p-6 rounded-2xl bg-[#101923] border border-white/5 hover:border-emerald-500/30 transition-all space-y-3 group">
+            <div className="p-6 rounded-2xl bg-[#101923] border border-white/5 hover:border-emerald-500/30 hover:shadow-glow-primary hover:-translate-y-0.5 transition-all space-y-3 group">
               <div className="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400 group-hover:scale-105 transition-transform">
                 <Globe2 className="w-5 h-5" />
               </div>
@@ -234,7 +234,7 @@ export const LandingPage: React.FC = () => {
             </div>
 
             {/* Feature 6 */}
-            <div className="p-6 rounded-2xl bg-[#101923] border border-white/5 hover:border-emerald-500/30 transition-all space-y-3 group">
+            <div className="p-6 rounded-2xl bg-[#101923] border border-white/5 hover:border-emerald-500/30 hover:shadow-glow-primary hover:-translate-y-0.5 transition-all space-y-3 group">
               <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-105 transition-transform">
                 <Leaf className="w-5 h-5" />
               </div>
@@ -249,7 +249,7 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* 5. How It Works: UNDERSTAND -> PERSONALIZE -> RECOMMEND -> MEASURE */}
-      <section id="how-it-works" className="py-20 px-4 sm:px-6 lg:px-8 border-t border-white/5 bg-[#101923]/40">
+      <section id="how-it-works" className="py-24 px-4 sm:px-6 lg:px-8 border-t border-white/5 bg-[#101923]/40">
         <div className="max-w-7xl mx-auto space-y-12">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
             <span className="text-xs font-semibold tracking-wider uppercase text-emerald-400">
@@ -270,7 +270,7 @@ export const LandingPage: React.FC = () => {
               <span className="text-4xl font-extrabold font-mono text-emerald-500/30">01</span>
               <h3 className="text-lg font-bold text-white">UNDERSTAND</h3>
               <p className="text-xs text-slate-400 leading-relaxed">
-                Aggregate real-time atmospheric pollutant concentrations and compute standard CPCB Sub-indices with transparent provenance.
+                Aggregate modelled atmospheric pollutant concentrations and compute CPCB-equivalent sub-indices with full data-source transparency.
               </p>
             </div>
 
@@ -306,7 +306,7 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* 6. Why BreatheWise AI */}
-      <section id="why-breathewise" className="py-20 px-4 sm:px-6 lg:px-8 border-t border-white/5 bg-[#080D14]">
+      <section id="why-breathewise" className="py-24 px-4 sm:px-6 lg:px-8 border-t border-white/5 bg-[#080D14]">
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div className="space-y-6">
             <span className="text-xs font-semibold tracking-wider uppercase text-emerald-400">
@@ -316,7 +316,7 @@ export const LandingPage: React.FC = () => {
               Explainable AI, contextual decisions, and scientific integrity.
             </h2>
             <p className="text-sm text-slate-300 leading-relaxed">
-              Unlike generic weather widgets or simplistic chatbot wrappers, BreatheWise AI applies environmental atmospheric physics and official CPCB methodology to provide genuine decision support.
+              Unlike generic weather widgets or simplistic chatbot wrappers, BreatheWise AI applies environmental atmospheric physics and CPCB-equivalent methodology on modelled atmospheric data to provide genuine decision support.
             </p>
 
             <div className="space-y-3 pt-2">
@@ -365,7 +365,7 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* 7. Environmental Impact CTA Section */}
-      <section id="impact" className="py-20 px-4 sm:px-6 lg:px-8 border-t border-white/5 bg-gradient-to-b from-[#080D14] to-[#101923]">
+      <section id="impact" className="py-24 px-4 sm:px-6 lg:px-8 border-t border-white/5 bg-gradient-to-b from-[#080D14] to-[#101923]">
         <div className="max-w-4xl mx-auto text-center space-y-6">
           <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mx-auto">
             <Leaf className="w-6 h-6" />

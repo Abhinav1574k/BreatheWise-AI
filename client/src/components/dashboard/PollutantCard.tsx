@@ -35,7 +35,7 @@ export const PollutantCard: React.FC<PollutantCardProps> = ({ item, isDominant }
     <div className={`p-4 rounded-xl bg-[#101923] border transition-all ${
       isDominant 
         ? 'border-emerald-500/50 shadow-glow-primary' 
-        : 'border-white/5 hover:border-white/10'
+        : 'border-white/5 hover:border-white/10 hover:shadow-card hover:-translate-y-0.5 transition-transform'
     }`}>
       {/* Top title and category badge */}
       <div className="flex items-start justify-between">
@@ -66,9 +66,9 @@ export const PollutantCard: React.FC<PollutantCardProps> = ({ item, isDominant }
           <span>Sub-Index Score</span>
           <span className="font-mono font-medium text-slate-200">{item.subIndex} / 500</span>
         </div>
-        <div className="w-full h-1.5 rounded-full bg-[#172330] overflow-hidden">
+        <div className="w-full h-2 rounded-full bg-[#172330] overflow-hidden">
           <div
-            className="h-full rounded-full transition-all duration-700 ease-out"
+            className="h-full rounded-full transition-all duration-1000 ease-out"
             style={{ width: `${percentage}%`, backgroundColor: item.color }}
           />
         </div>
