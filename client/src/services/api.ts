@@ -75,7 +75,7 @@ export async function chatWithAI(
   userPreferences?: Partial<UserPreferences>,
   chatHistory: Array<{ role: 'user' | 'assistant'; content: string }> = [],
   sessionId?: string
-): Promise<{ reply: string; isFallback: boolean; citations: string[]; timestamp: string }> {
+): Promise<{ reply: string; isFallback: boolean; source?: 'Gemini AI' | 'Deterministic Rule Engine'; model?: string; citations: string[]; timestamp: string }> {
   const res = await fetch(`${API_BASE}/ai/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

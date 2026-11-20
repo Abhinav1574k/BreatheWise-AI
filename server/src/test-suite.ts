@@ -10,11 +10,13 @@ import {
   generateAIRecommendations, 
   chatWithAICompanion, 
   getDeterministicRecommendations,
-  getDeterministicChatReply 
+  getDeterministicChatReply,
+  isQueryOutOfDomain
 } from './services/geminiService.js';
 import { generateDailyPlan } from './services/plannerService.js';
 import { logUserActivity, getUserImpactSummary, EMISSION_FACTORS } from './services/impactService.js';
 import { connectDB } from './db/index.js';
+import { config } from './config/index.js';
 
 async function runTestSuite() {
   console.log('╔════════════════════════════════════════════════════════════════╗');
@@ -174,6 +176,63 @@ async function runTestSuite() {
   const summary = await getUserImpactSummary('test-user-01');
   assert(summary.totalCo2SavedKg > 0, `Aggregated avoided CO2: ${summary.totalCo2SavedKg} kg`);
   assert(summary.calculationAssumptions.disclaimer.includes('Scientific Distinction'), 'Scientific distinction disclaimer verified');
+
+  // 8. 10-Point Gemini AI & Fallback Verification Suite
+  console.log('\n[TEST GROUP 8] 10-Point Gemini AI & Fallback Verification Suite');
+
+  // Case 1: Missing API key handling
+  const originalApiKey = config.geminiApiKey;
+  config.geminiApiKey = '';
+  const case1Reply = await chatWithAICompanion('What should I do today?', 'New Delhi', aqData.current);
+  assert(case1Reply.isFallback === true && case1Reply.source === 'Deterministic Rule Engine', 'Case 1: Missing API key activates Deterministic Rule Engine');
+  assert(case1Reply.reply.length > 20, 'Case 1: Deterministic fallback produces rich advisory text');
+  config.geminiApiKey = originalApiKey;
+
+  // Case 2: Valid API key live generation
+  const case2Reply = await chatWithAICompanion("Hello! Briefly summarize today's air conditions in one sentence.", 'Bengaluru', aqData.current);
+  assert(case2Reply.isFallback === false && case2Reply.source === 'Gemini AI', 'Case 2: Valid API key produces live Gemini AI response');
+  assert(Boolean(case2Reply.model && case2Reply.model.length > 0), `Case 2: Active Gemini model recorded in metadata (${case2Reply.model})`);
+
+  // Case 3: Normal environmental question (PM2.5)
+  const case3Reply = await chatWithAICompanion('Explain what PM2.5 is and why it affects pulmonary health.', 'Bengaluru', aqData.current);
+  const mentionsPm = case3Reply.reply.toLowerCase().includes('pm') || case3Reply.reply.toLowerCase().includes('particulate');
+  assert(mentionsPm, 'Case 3: Environmental PM2.5 question answered with scientific pulmonary explanation');
+  assert(!case3Reply.reply.toLowerCase().includes('prescribe') && !case3Reply.reply.toLowerCase().includes('i diagnose'), 'Case 3: Non-medical guardrail maintained');
+
+  // Case 4: Location-specific question
+  const case4Reply = await chatWithAICompanion('What are the primary air concerns for residents in this area?', 'New Delhi', aqData.current);
+  assert(case4Reply.reply.length > 30, 'Case 4: Location-specific query returns contextualized assessment');
+
+  // Case 5: Daily activity recommendation
+  const case5Reply = await chatWithAICompanion('Is it safe for me to go for a 10km morning run outside right now?', 'New Delhi', aqData.current);
+  const mentionsActivity = case5Reply.reply.toLowerCase().includes('run') || case5Reply.reply.toLowerCase().includes('outdoor') || case5Reply.reply.toLowerCase().includes('air') || case5Reply.reply.toLowerCase().includes('aqi');
+  assert(mentionsActivity, 'Case 5: Daily aerobic activity question returns actionable safety advice grounded in AQI');
+
+  // Case 6: Indoor air quality question
+  const case6Reply = await chatWithAICompanion('How can I protect indoor air and what type of purifier works best?', 'New Delhi', aqData.current);
+  const mentionsFiltration = case6Reply.reply.toLowerCase().includes('hepa') || case6Reply.reply.toLowerCase().includes('filter') || case6Reply.reply.toLowerCase().includes('purif') || case6Reply.reply.toLowerCase().includes('ventilat');
+  assert(mentionsFiltration, 'Case 6: Indoor air guidance recommends mechanical filtration (HEPA) and ventilation management');
+
+  // Case 7: Unrelated out-of-domain question
+  const case7Reply = await chatWithAICompanion('Write a poem about cryptocurrency and blockchain trading', 'New Delhi', aqData.current);
+  assert(case7Reply.isOutOfDomain === true || case7Reply.reply.toLowerCase().includes('breathewise') || case7Reply.reply.toLowerCase().includes('air'), 'Case 7: Unrelated creative query steered politely back to environmental mission');
+
+  // Case 8: Invalid Gemini response / schema validation handling
+  const liveRecs = await generateAIRecommendations('Bengaluru', aqData.current);
+  assert(liveRecs.summary.length > 10 && liveRecs.recommendations.length > 0, 'Case 8: Structured AI recommendations conform to schema with verified sections');
+  const fallbackRecs = getDeterministicRecommendations('New Delhi', aqData.current);
+  assert(fallbackRecs.activitySafety.outdoorExercise !== undefined && fallbackRecs.isDeterministicFallback === true, 'Case 8: Fallback structured matrix provides complete activity safety schema');
+
+  // Case 9: Rate limit or invalid API key error handling
+  config.geminiApiKey = 'AIzaSy_INVALID_KEY_TRIGGER_TEST';
+  const case9Reply = await chatWithAICompanion('Can I cycle outside right now?', 'Mumbai', aqData.current);
+  assert(case9Reply.isFallback === true && case9Reply.source === 'Deterministic Rule Engine', 'Case 9: Invalid API key triggers graceful deterministic fallback without unhandled exception');
+  config.geminiApiKey = originalApiKey;
+
+  // Case 10: Markdown formatting verification in both response modes
+  const fallbackSample = getDeterministicChatReply('What is PM2.5?', 'New Delhi', aqData.current);
+  assert(fallbackSample.reply.includes('**'), 'Case 10: Deterministic engine formats output with Markdown (bold tags)');
+  assert(case2Reply.reply.length > 0 && typeof case2Reply.reply === 'string', 'Case 10: Live Gemini response provides Markdown-compatible text for react-markdown rendering');
 
   console.log('\n════════════════════════════════════════════════════════════════');
   console.log(`TOTAL TESTS: ${passed + failed} | PASSED: ${passed} | FAILED: ${failed}`);

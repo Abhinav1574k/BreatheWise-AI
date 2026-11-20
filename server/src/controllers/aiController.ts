@@ -71,6 +71,8 @@ export async function handleAIChat(req: Request, res: Response) {
       data: {
         reply: chatResult.reply,
         isFallback: chatResult.isFallback,
+        source: chatResult.source,
+        model: chatResult.model,
         citations: chatResult.citations,
         timestamp: new Date().toISOString(),
       },

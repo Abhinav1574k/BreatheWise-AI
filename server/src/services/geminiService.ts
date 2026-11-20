@@ -8,20 +8,54 @@ import {
 } from '../types/index.js';
 
 let genAIClient: GoogleGenAI | null = null;
+let lastApiKey: string | null = null;
 
 function getClient(): GoogleGenAI | null {
-  if (!config.geminiApiKey) {
+  const currentKey = config.geminiApiKey?.trim();
+  if (!currentKey) {
     return null;
   }
-  if (!genAIClient) {
+  if (!genAIClient || lastApiKey !== currentKey) {
     try {
-      genAIClient = new GoogleGenAI({ apiKey: config.geminiApiKey });
-    } catch (e) {
-      console.warn('[GeminiService] Failed to initialize GoogleGenAI client:', e);
+      genAIClient = new GoogleGenAI({ apiKey: currentKey });
+      lastApiKey = currentKey;
+    } catch (e: any) {
+      console.warn('[GeminiService] Failed to initialize GoogleGenAI client:', e.message);
       return null;
     }
   }
   return genAIClient;
+}
+
+// Model fallback cascade: tries preferred model, then stable available models
+async function executeWithGeminiModel<T>(
+  client: GoogleGenAI,
+  operation: (model: string) => Promise<T>
+): Promise<{ data: T; modelUsed: string }> {
+  const primary = config.geminiModel || 'gemini-3.5-flash-lite';
+  const candidates = [primary];
+  if (!candidates.includes('gemini-3.5-flash-lite')) {
+    candidates.push('gemini-3.5-flash-lite');
+  }
+  if (!candidates.includes('gemini-3.1-flash-lite')) {
+    candidates.push('gemini-3.1-flash-lite');
+  }
+  if (!candidates.includes('gemini-3.5-flash')) {
+    candidates.push('gemini-3.5-flash');
+  }
+
+  let lastError: any = null;
+  for (const model of candidates) {
+    try {
+      const data = await operation(model);
+      return { data, modelUsed: model };
+    } catch (err: any) {
+      lastError = err;
+      // Do not log keys; only log model and high level error code/message
+      console.warn(`[GeminiService] Model attempt '${model}' failed (${err.status || err.code || 'ERR'}): ${err.message?.slice(0, 120)}`);
+    }
+  }
+  throw lastError;
 }
 
 const SYSTEM_INSTRUCTION = `
@@ -91,14 +125,16 @@ Respond ONLY with a valid JSON object matching this TypeScript interface:
 `;
 
   try {
-    const response = await client.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: [
-        { role: 'user', parts: [{ text: `${SYSTEM_INSTRUCTION}\n\n${prompt}` }] }
-      ],
-      config: {
-        responseMimeType: 'application/json',
-      },
+    const { data: response, modelUsed } = await executeWithGeminiModel(client, async (model) => {
+      return await client.models.generateContent({
+        model,
+        contents: [
+          { role: 'user', parts: [{ text: `${SYSTEM_INSTRUCTION}\n\n${prompt}` }] }
+        ],
+        config: {
+          responseMimeType: 'application/json',
+        },
+      });
     });
 
     const text = response.text || '';
@@ -107,12 +143,23 @@ Respond ONLY with a valid JSON object matching this TypeScript interface:
 
     return {
       ...parsed,
+      dataSource: `Open-Meteo & Gemini AI (${modelUsed})`,
       isDeterministicFallback: false,
     };
   } catch (error: any) {
-    console.error('[GeminiService] API call failed, falling back to deterministic engine:', error.message);
+    console.warn('[GeminiService] Live Gemini generation failed. Activating deterministic fallback:', error.message?.slice(0, 100));
     return getDeterministicRecommendations(locationName, aqiData, userPreferences);
   }
+}
+
+export function isQueryOutOfDomain(message: string): boolean {
+  const lower = message.toLowerCase();
+  const unrelatedKeywords = [
+    'poem', 'poetry', 'recipe', 'cook pasta', 'blockchain', 'bitcoin', 'crypto',
+    'python code', 'javascript code', 'write code', 'movie', 'football', 'cricket score',
+    'who won', 'sing a song', 'tell a joke'
+  ];
+  return unrelatedKeywords.some((kw) => lower.includes(kw));
 }
 
 export async function chatWithAICompanion(
@@ -121,7 +168,7 @@ export async function chatWithAICompanion(
   aqiData?: AQIResult,
   userPreferences?: Partial<UserPreferences>,
   chatHistory: Array<{ role: 'user' | 'assistant'; content: string }> = []
-): Promise<{ reply: string; isFallback: boolean; citations: string[]; isOutOfDomain?: boolean }> {
+): Promise<{ reply: string; isFallback: boolean; citations: string[]; source: 'Gemini AI' | 'Deterministic Rule Engine'; model?: string; isOutOfDomain?: boolean }> {
   const client = getClient();
 
   if (!client) {
@@ -129,6 +176,7 @@ export async function chatWithAICompanion(
     return {
       reply: fallbackResult.reply,
       isFallback: true,
+      source: 'Deterministic Rule Engine',
       citations: [
         'Central Pollution Control Board (CPCB) National Air Quality Index Guidelines',
         'World Health Organization (WHO) 2021 Global Air Quality Guidelines',
@@ -147,18 +195,22 @@ CURRENT ENVIRONMENTAL CONTEXT:
 `;
 
   const contents = [
-    { role: 'user', parts: [{ text: `${SYSTEM_INSTRUCTION}\n\n${contextBlock}` }] },
     ...chatHistory.slice(-4).map((msg) => ({
       role: msg.role === 'assistant' ? 'model' : 'user',
       parts: [{ text: msg.content }],
     })),
-    { role: 'user', parts: [{ text: message }] },
+    { role: 'user', parts: [{ text: `Location Context: ${contextBlock}\n\nUser Question: ${message}` }] },
   ];
 
   try {
-    const response = await client.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents,
+    const { data: response, modelUsed } = await executeWithGeminiModel(client, async (model) => {
+      return await client.models.generateContent({
+        model,
+        contents,
+        config: {
+          systemInstruction: SYSTEM_INSTRUCTION,
+        },
+      });
     });
 
     const reply = response.text || 'I analyzed the air quality conditions for your location. Please check your dashboard for full pollutant parameters.';
@@ -166,17 +218,22 @@ CURRENT ENVIRONMENTAL CONTEXT:
     return {
       reply,
       isFallback: false,
+      source: 'Gemini AI',
+      model: modelUsed,
       citations: [
+        `Gemini AI Engine (${modelUsed})`,
         'Open-Meteo Atmospheric Chemistry Forecasting (CAMS/ECMWF)',
         'CPCB National Air Quality Index Guidelines (October 2014)',
       ],
+      isOutOfDomain: isQueryOutOfDomain(message),
     };
   } catch (error: any) {
-    console.error('[GeminiService] Chat generation failed:', error.message);
+    console.warn('[GeminiService] Chat generation failed. Activating deterministic fallback:', error.message?.slice(0, 100));
     const fallbackResult = getDeterministicChatReply(message, locationName, aqiData, userPreferences);
     return {
       reply: fallbackResult.reply,
       isFallback: true,
+      source: 'Deterministic Rule Engine',
       citations: [
         'CPCB National Air Quality Index Guidelines',
         'BreatheWise Deterministic Health Matrix',
@@ -321,12 +378,7 @@ export function getDeterministicChatReply(
   const dominant = aqiData?.dominantPollutantName || 'PM2.5';
 
   // Check for out-of-domain keywords
-  const unrelatedKeywords = [
-    'poem', 'poetry', 'recipe', 'cook pasta', 'blockchain', 'bitcoin', 'crypto',
-    'python code', 'javascript code', 'write code', 'movie', 'football', 'cricket score',
-    'who won', 'sing a song', 'tell a joke'
-  ];
-  const isOutOfDomain = unrelatedKeywords.some((kw) => lower.includes(kw));
+  const isOutOfDomain = isQueryOutOfDomain(message);
 
   if (isOutOfDomain) {
     return {

@@ -1,4 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { useApp } from '../context/AppContext';
 import { chatWithAI, getAIRecommendations } from '../services/api';
 import { AIStructuredResponse } from '../types';
@@ -24,6 +26,8 @@ interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
   isFallback?: boolean;
+  source?: 'Gemini AI' | 'Deterministic Rule Engine';
+  model?: string;
   citations?: string[];
   timestamp: string;
 }
@@ -45,6 +49,7 @@ export const AssistantPage: React.FC = () => {
       id: 'welcome',
       role: 'assistant',
       content: `Hello! I am your **BreatheWise AI Air Companion**. I am monitoring environmental telemetry for **${currentLocation.name}** (Current CPCB AQI: ${airQualityData?.current.aqi ?? 'Calculating'} - ${airQualityData?.current.category ?? ''}).\n\nHow can I help you plan your workouts, protect your home, or navigate your commute today?`,
+      source: 'Gemini AI',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     },
   ]);
@@ -105,6 +110,8 @@ export const AssistantPage: React.FC = () => {
         role: 'assistant',
         content: response.reply,
         isFallback: response.isFallback,
+        source: response.source || (response.isFallback ? 'Deterministic Rule Engine' : 'Gemini AI'),
+        model: response.model,
         citations: response.citations,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
@@ -114,8 +121,9 @@ export const AssistantPage: React.FC = () => {
       const errorMsg: ChatMessage = {
         id: `err-${Date.now()}`,
         role: 'assistant',
-        content: `I encountered a momentary communication error: ${error.message || 'Network timeout'}. Please verify backend status.`,
+        content: `I encountered a momentary communication error: ${error.message || 'Network timeout'}. Activating fallback guidance.`,
         isFallback: true,
+        source: 'Deterministic Rule Engine',
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
       setMessages((prev) => [...prev, errorMsg]);
@@ -310,7 +318,55 @@ export const AssistantPage: React.FC = () => {
                       ? 'bg-[#172330] border border-white/5 text-slate-200'
                       : 'bg-emerald-600 text-white font-medium'
                   }`}>
-                    <div className="whitespace-pre-wrap">{msg.content}</div>
+                    {/* Engine Provenance Indicator */}
+                    {isAssistant && (
+                      <div className="flex items-center justify-between text-[10px] pb-1.5 mb-1 border-b border-white/10 font-mono">
+                        <span className="flex items-center gap-1.5 font-semibold">
+                          {msg.isFallback ? (
+                            <span className="text-amber-400 flex items-center gap-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                              Deterministic Rule Engine
+                            </span>
+                          ) : (
+                            <span className="text-emerald-400 flex items-center gap-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                              Gemini AI {msg.model ? `(${msg.model})` : ''}
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Rich Markdown Formatted Content */}
+                    <div className={`chat-markdown-body text-xs sm:text-sm leading-relaxed ${
+                      isAssistant ? 'text-slate-200' : 'text-white'
+                    }`}>
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm]}
+                        components={{
+                          h1: ({ node, ...props }) => <h1 className="text-base font-bold my-2" {...props} />,
+                          h2: ({ node, ...props }) => <h2 className="text-sm font-bold my-2" {...props} />,
+                          h3: ({ node, ...props }) => <h3 className="text-xs sm:text-sm font-semibold my-1.5 text-emerald-400" {...props} />,
+                          p: ({ node, ...props }) => <p className="mb-2 last:mb-0 leading-relaxed" {...props} />,
+                          ul: ({ node, ...props }) => <ul className="list-disc pl-5 mb-2 space-y-1" {...props} />,
+                          ol: ({ node, ...props }) => <ol className="list-decimal pl-5 mb-2 space-y-1" {...props} />,
+                          li: ({ node, ...props }) => <li className="leading-relaxed" {...props} />,
+                          strong: ({ node, ...props }) => (
+                            <strong className={isAssistant ? "font-bold text-emerald-600 dark:text-emerald-300" : "font-bold text-white"} {...props} />
+                          ),
+                          em: ({ node, ...props }) => <em className="italic opacity-90" {...props} />,
+                          code: ({ node, className, ...props }) => (
+                            <code className={isAssistant ? "px-1.5 py-0.5 rounded bg-slate-200 dark:bg-white/10 text-slate-800 dark:text-emerald-200 font-mono text-[11px]" : "px-1.5 py-0.5 rounded bg-black/20 font-mono text-[11px]"} {...props} />
+                          ),
+                          hr: ({ node, ...props }) => <hr className="my-2.5 border-slate-300 dark:border-white/10" {...props} />,
+                          blockquote: ({ node, ...props }) => (
+                            <blockquote className="border-l-2 border-emerald-500 pl-3 my-2 italic text-slate-600 dark:text-slate-400" {...props} />
+                          ),
+                        }}
+                      >
+                        {msg.content}
+                      </ReactMarkdown>
+                    </div>
 
                     {msg.citations && msg.citations.length > 0 && (
                       <div className="pt-2 border-t border-white/10 text-[10px] text-slate-400 space-y-0.5">
