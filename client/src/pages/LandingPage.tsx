@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useApp } from '../context/AppContext';
 import { 
   Wind, 
   Sparkles, 
@@ -16,38 +17,52 @@ import {
   Zap,
   Globe2,
   Lock,
-  ChevronRight
+  ChevronRight,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { AQIBadge } from '../components/ui/AQIBadge';
 
 export const LandingPage: React.FC = () => {
+  const { isDarkMode, toggleTheme } = useApp();
+
   return (
-    <div className="min-h-screen bg-[#080D14] text-[#F8FAFC] selection:bg-emerald-500/20 selection:text-emerald-300">
+    <div className="min-h-screen bg-bw-bg text-bw-text selection:bg-emerald-500/20 selection:text-emerald-300 transition-colors duration-200">
       
       {/* 1. Navigation Bar */}
-      <nav className="sticky top-0 z-50 w-full border-b border-white/5 bg-[#080D14]/90 backdrop-blur-md">
+      <nav className="sticky top-0 z-50 w-full border-b border-bw-border bg-bw-bg/90 backdrop-blur-md transition-colors duration-200">
         <div className="max-w-7xl mx-auto flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link to="/" className="flex items-center space-x-2.5">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-sky-500 flex items-center justify-center text-white shadow-glow-primary">
               <Wind className="w-5 h-5" />
             </div>
-            <span className="font-bold text-lg tracking-tight text-white flex items-center gap-1.5">
-              BreatheWise <span className="text-emerald-400 text-xs px-1.5 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 font-mono">AI</span>
+            <span className="font-bold text-lg tracking-tight text-bw-text flex items-center gap-1.5">
+              BreatheWise <span className="text-emerald-500 dark:text-emerald-400 text-xs px-1.5 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 font-mono">AI</span>
             </span>
           </Link>
 
-          <div className="hidden md:flex items-center space-x-8 text-sm text-slate-300">
-            <a href="#overview" className="hover:text-emerald-400 transition-colors">Overview</a>
+          <div className="hidden md:flex items-center space-x-8 text-sm text-bw-secondary">
+            <a href="#overview" className="hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors">Overview</a>
             <a href="#features" className="hover:text-emerald-400 transition-colors">Features</a>
             <a href="#how-it-works" className="hover:text-emerald-400 transition-colors">How It Works</a>
             <a href="#impact" className="hover:text-emerald-400 transition-colors">Impact</a>
             <a href="#why-breathewise" className="hover:text-emerald-400 transition-colors">Why BreatheWise</a>
           </div>
 
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-2.5">
+            {/* Theme toggle button */}
+            <button
+              onClick={toggleTheme}
+              className="p-2 rounded-xl text-bw-secondary hover:text-sky-500 dark:hover:text-sky-400 hover:bg-bw-surface transition-all"
+              title={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-label="Toggle theme mode"
+            >
+              {isDarkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-700" />}
+            </button>
+
             <Link
               to="/dashboard"
-              className="text-xs sm:text-sm font-semibold text-slate-300 hover:text-white px-3 py-1.5 rounded-xl hover:bg-white/5 transition-all"
+              className="text-xs sm:text-sm font-semibold text-bw-secondary hover:text-bw-text px-3 py-1.5 rounded-xl hover:bg-bw-surface transition-all"
             >
               Sign In
             </Link>

@@ -84,10 +84,14 @@ const REGIONAL_METRO_NODES: Array<{ name: string; lat: number; lon: number; stat
 ];
 
 export const MapPage: React.FC = () => {
-  const { currentLocation, changeLocation, airQualityData, setIsLocationModalOpen } = useApp();
+  const { currentLocation, changeLocation, airQualityData, setIsLocationModalOpen, isDarkMode } = useApp();
   const [selectedStation, setSelectedStation] = useState<any | null>(null);
 
   const centerCoords: [number, number] = [currentLocation.latitude, currentLocation.longitude];
+
+  const tileUrl = isDarkMode
+    ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+    : "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
 
   return (
     <div className="space-y-6 pb-12">
@@ -138,10 +142,11 @@ export const MapPage: React.FC = () => {
           >
             <ChangeMapView coords={centerCoords} />
 
-            {/* Dark carto basemap tiles with proper OSM attribution */}
+            {/* Carto basemap tiles adapting to active theme */}
             <TileLayer
+              key={isDarkMode ? 'dark-tiles' : 'light-tiles'}
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-              url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+              url={tileUrl}
             />
 
             {/* Current Selected Location Pin */}

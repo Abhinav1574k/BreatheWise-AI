@@ -13,13 +13,18 @@ import {
 } from 'recharts';
 import { HourlyForecastPoint } from '../../types';
 import { Calendar, Activity, Wind } from 'lucide-react';
+import { useApp } from '../../context/AppContext';
 
 interface ForecastChartProps {
   hourly: HourlyForecastPoint[];
 }
 
 export const ForecastChart: React.FC<ForecastChartProps> = ({ hourly }) => {
+  const { isDarkMode } = useApp();
   const [activeTab, setActiveTab] = useState<'aqi' | 'particulates' | 'gases'>('aqi');
+
+  const gridStroke = isDarkMode ? '#172330' : '#DCE5EE';
+  const axisStroke = isDarkMode ? '#64748B' : '#526174';
 
   if (!hourly || hourly.length === 0) {
     return (
@@ -154,9 +159,9 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ hourly }) => {
                   <stop offset="95%" stopColor="#10B981" stopOpacity={0.0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#172330" vertical={false} />
-              <XAxis dataKey="time" stroke="#64748B" fontSize={11} tickLine={false} />
-              <YAxis stroke="#64748B" fontSize={11} tickLine={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} vertical={false} />
+              <XAxis dataKey="time" stroke={axisStroke} fontSize={11} tickLine={false} />
+              <YAxis stroke={axisStroke} fontSize={11} tickLine={false} />
               <Tooltip content={<CustomTooltip />} />
               <Area
                 type="monotone"
@@ -180,9 +185,9 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ hourly }) => {
                   <stop offset="95%" stopColor="#38BDF8" stopOpacity={0.0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#172330" vertical={false} />
-              <XAxis dataKey="time" stroke="#64748B" fontSize={11} tickLine={false} />
-              <YAxis stroke="#64748B" fontSize={11} tickLine={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} vertical={false} />
+              <XAxis dataKey="time" stroke={axisStroke} fontSize={11} tickLine={false} />
+              <YAxis stroke={axisStroke} fontSize={11} tickLine={false} />
               <Tooltip content={<CustomTooltip />} />
               <Area
                 type="monotone"
@@ -206,9 +211,9 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ hourly }) => {
             </AreaChart>
           ) : (
             <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#172330" vertical={false} />
-              <XAxis dataKey="time" stroke="#64748B" fontSize={11} tickLine={false} />
-              <YAxis stroke="#64748B" fontSize={11} tickLine={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} vertical={false} />
+              <XAxis dataKey="time" stroke={axisStroke} fontSize={11} tickLine={false} />
+              <YAxis stroke={axisStroke} fontSize={11} tickLine={false} />
               <Tooltip content={<CustomTooltip />} />
               <Bar dataKey="no2" fill="#F59E0B" name="NO₂ (µg/m³)" radius={[4, 4, 0, 0]} />
               <Bar dataKey="ozone" fill="#38BDF8" name="Ozone (µg/m³)" radius={[4, 4, 0, 0]} />

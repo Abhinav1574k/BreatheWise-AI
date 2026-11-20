@@ -68,7 +68,8 @@ export const AQIGauge: React.FC<AQIGaugeProps> = ({
               <path
                 d="M 10 90 A 80 80 0 0 1 170 90"
                 fill="none"
-                stroke="#172330"
+                stroke="currentColor"
+                className="text-slate-200 dark:text-[#172330] aqi-gauge-bg-track"
                 strokeWidth="14"
                 strokeLinecap="round"
               />

@@ -30,14 +30,14 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileMenu, isMobileMenu
   } = useApp();
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-white/5 bg-[#080D14]/85 backdrop-blur-md">
+    <header className="sticky top-0 z-40 w-full border-b border-bw-border bg-bw-bg/85 backdrop-blur-md transition-colors duration-200">
       <div className="flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8">
         
         {/* Left: Mobile hamburger & Logo */}
         <div className="flex items-center space-x-3">
           <button
             onClick={onToggleMobileMenu}
-            className="lg:hidden p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition-colors"
+            className="lg:hidden p-2 rounded-xl text-bw-secondary hover:text-bw-text hover:bg-bw-surface transition-colors"
             aria-label="Toggle Navigation"
           >
             {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -48,10 +48,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileMenu, isMobileMenu
               <Wind className="w-5 h-5" />
             </div>
             <div className="flex flex-col">
-              <span className="font-bold text-base tracking-tight text-white flex items-center gap-1.5">
-                BreatheWise <span className="text-emerald-400 text-xs px-1.5 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 font-mono">AI</span>
+              <span className="font-bold text-base tracking-tight text-bw-text flex items-center gap-1.5">
+                BreatheWise <span className="text-emerald-500 dark:text-emerald-400 text-xs px-1.5 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 font-mono">AI</span>
               </span>
-              <span className="text-[10px] text-slate-400 font-medium tracking-wide">
+              <span className="text-[10px] text-bw-secondary font-medium tracking-wide">
                 Urban Air Intelligence
               </span>
             </div>
@@ -62,14 +62,14 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileMenu, isMobileMenu
         <div className="hidden sm:flex items-center space-x-3">
           <button
             onClick={() => setIsLocationModalOpen(true)}
-            className="flex items-center space-x-2 px-3 py-1.5 rounded-xl bg-[#101923] border border-white/10 hover:border-emerald-500/40 text-slate-200 text-xs md:text-sm font-medium transition-all shadow-sm hover:shadow-glow-primary"
+            className="flex items-center space-x-2 px-3 py-1.5 rounded-xl bg-bw-surface border border-bw-border hover:border-emerald-500/40 text-bw-text text-xs md:text-sm font-medium transition-all shadow-sm hover:shadow-glow-primary"
           >
-            <MapPin className="w-4 h-4 text-emerald-400" />
+            <MapPin className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
             <span>{currentLocation.name}</span>
             {currentLocation.country && (
-              <span className="text-slate-400 text-xs">({currentLocation.country})</span>
+              <span className="text-bw-secondary text-xs">({currentLocation.country})</span>
             )}
-            <span className="text-slate-400 text-[11px] font-mono px-1.5 py-0.5 rounded bg-white/5">Change</span>
+            <span className="text-bw-secondary text-[11px] font-mono px-1.5 py-0.5 rounded bg-bw-elevated">Change</span>
           </button>
 
           {airQualityData?.current && (
@@ -87,27 +87,28 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileMenu, isMobileMenu
           <button
             onClick={refreshData}
             disabled={isLoading}
-            className="p-2 rounded-xl text-slate-400 hover:text-emerald-400 hover:bg-white/5 transition-all disabled:opacity-50"
+            className="p-2 rounded-xl text-bw-secondary hover:text-emerald-500 dark:hover:text-emerald-400 hover:bg-bw-surface transition-all disabled:opacity-50"
             title="Refresh atmospheric telemetry"
           >
-            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-emerald-400' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-emerald-500 dark:text-emerald-400' : ''}`} />
           </button>
 
           {/* Theme toggle */}
           <button
             onClick={toggleTheme}
-            className="p-2 rounded-xl text-slate-400 hover:text-sky-400 hover:bg-white/5 transition-all"
+            className="p-2 rounded-xl text-bw-secondary hover:text-sky-500 dark:hover:text-sky-400 hover:bg-bw-surface transition-all"
             title={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label="Toggle theme mode"
           >
-            {isDarkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            {isDarkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-700" />}
           </button>
 
           {/* AI Quick CTA */}
           <Link
             to="/assistant"
-            className="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500/20 to-sky-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-semibold hover:border-emerald-400 transition-all shadow-glow-primary"
+            className="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500/15 to-sky-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300 text-xs font-semibold hover:border-emerald-400 transition-all shadow-glow-primary"
           >
-            <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+            <Sparkles className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
             <span>Ask AI Companion</span>
           </Link>
         </div>

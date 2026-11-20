@@ -3,24 +3,217 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --background: #080D14;
+    --surface: #101923;
+    --surface-elevated: #172330;
+    --surface-hover: #1E2D3D;
+    --text-primary: #F8FAFC;
+    --text-secondary: #94A3B8;
+    --text-muted: #64748B;
+    --border: #263445;
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --card-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
+    --input-bg: #172330;
+    --input-border: rgba(255, 255, 255, 0.1);
+    --header-bg: rgba(8, 13, 20, 0.85);
+    --sub-card-bg: rgba(8, 13, 20, 0.6);
+  }
+
+  html.light,
+  :root:not(.dark) {
+    --background: #F5F8FC;
+    --surface: #FFFFFF;
+    --surface-elevated: #EDF3F8;
+    --surface-hover: #E2ECF4;
+    --text-primary: #101923;
+    --text-secondary: #526174;
+    --text-muted: #8292A6;
+    --border: #DCE5EE;
+    --border-subtle: #E2EBF2;
+    --card-shadow: 0 4px 20px -2px rgba(16, 25, 35, 0.06);
+    --input-bg: #FFFFFF;
+    --input-border: #DCE5EE;
+    --header-bg: rgba(245, 248, 252, 0.85);
+    --sub-card-bg: #EDF3F8;
+  }
+
+  .dark {
+    --background: #080D14;
+    --surface: #101923;
+    --surface-elevated: #172330;
+    --surface-hover: #1E2D3D;
+    --text-primary: #F8FAFC;
+    --text-secondary: #94A3B8;
+    --text-muted: #64748B;
+    --border: #263445;
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --card-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
+    --input-bg: #172330;
+    --input-border: rgba(255, 255, 255, 0.1);
+    --header-bg: rgba(8, 13, 20, 0.85);
+    --sub-card-bg: rgba(8, 13, 20, 0.6);
+  }
+
   body {
-    @apply bg-[#080D14] text-[#F8FAFC] antialiased selection:bg-emerald-500/20 selection:text-emerald-300;
+    background-color: var(--background);
+    color: var(--text-primary);
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 }
 
-/* Custom scrollbar for premium dark feel */
+/* Automatic Theme Transformation for Light Mode */
+html.light {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+
+/* Backgrounds */
+html.light .bg-\[\#080D14\] {
+  background-color: var(--background) !important;
+}
+html.light .bg-\[\#080D14\]\/90,
+html.light .bg-\[\#080D14\]\/85 {
+  background-color: rgba(245, 248, 252, 0.9) !important;
+}
+html.light .bg-\[\#080D14\]\/70,
+html.light .bg-\[\#080D14\]\/60,
+html.light .bg-\[\#080D14\]\/50,
+html.light .bg-\[\#080D14\]\/40 {
+  background-color: var(--sub-card-bg) !important;
+}
+
+html.light .bg-\[\#101923\] {
+  background-color: var(--surface) !important;
+}
+html.light .bg-\[\#101923\]\/90,
+html.light .bg-\[\#101923\]\/85 {
+  background-color: rgba(255, 255, 255, 0.9) !important;
+}
+html.light .bg-\[\#101923\]\/80,
+html.light .bg-\[\#101923\]\/70,
+html.light .bg-\[\#101923\]\/60,
+html.light .bg-\[\#101923\]\/40 {
+  background-color: rgba(237, 243, 248, 0.85) !important;
+}
+
+html.light .bg-\[\#172330\] {
+  background-color: var(--surface-elevated) !important;
+}
+html.light .bg-\[\#172330\]\/70,
+html.light .bg-\[\#172330\]\/60,
+html.light .bg-\[\#172330\]\/50,
+html.light .bg-\[\#172330\]\/40 {
+  background-color: rgba(226, 236, 244, 0.75) !important;
+}
+
+html.light .hover\:bg-\[\#101923\]:hover {
+  background-color: var(--surface-elevated) !important;
+}
+html.light .hover\:bg-\[\#172330\]:hover {
+  background-color: var(--surface-hover) !important;
+}
+
+/* Gradients that transition between dark colors */
+html.light .from-\[\#101923\] {
+  --tw-gradient-from: var(--surface) var(--tw-gradient-from-position) !important;
+}
+html.light .via-\[\#101923\] {
+  --tw-gradient-stops: var(--tw-gradient-from), var(--surface) var(--tw-gradient-via-position), var(--tw-gradient-to) !important;
+}
+html.light .to-\[\#172330\] {
+  --tw-gradient-to: var(--surface-elevated) var(--tw-gradient-to-position) !important;
+}
+html.light .from-\[\#080D14\] {
+  --tw-gradient-from: var(--background) var(--tw-gradient-from-position) !important;
+}
+html.light .to-\[\#101923\] {
+  --tw-gradient-to: var(--surface) var(--tw-gradient-to-position) !important;
+}
+
+/* Borders */
+html.light .border-white\/5,
+html.light .border-white\/10,
+html.light .border-white\/15,
+html.light .border-white\/20,
+html.light .border-white\/30 {
+  border-color: var(--border) !important;
+}
+
+/* Text adjustments in Light Mode */
+html.light h1:not([class*="bg-clip-text"]):not([class*="text-emerald"]):not([class*="text-sky"]):not([class*="text-slate-950"]),
+html.light h2:not([class*="bg-clip-text"]):not([class*="text-emerald"]):not([class*="text-sky"]):not([class*="text-slate-950"]),
+html.light h3:not([class*="bg-clip-text"]):not([class*="text-emerald"]):not([class*="text-sky"]):not([class*="text-slate-950"]),
+html.light h4:not([class*="bg-clip-text"]):not([class*="text-emerald"]):not([class*="text-sky"]):not([class*="text-slate-950"]),
+html.light .text-\[\#F8FAFC\],
+html.light .text-slate-100,
+html.light .text-slate-200 {
+  color: var(--text-primary) !important;
+}
+
+/* Headings and spans with text-white */
+html.light h1.text-white,
+html.light h2.text-white,
+html.light h3.text-white,
+html.light h4.text-white,
+html.light span.text-white:not([class*="bg-emerald"]):not([class*="bg-gradient"]):not([class*="bg-sky"]):not([class*="rounded-xl"]):not([class*="rounded-full"]) {
+  color: var(--text-primary) !important;
+}
+
+/* Secondary muted text */
+html.light p.text-slate-300,
+html.light p.text-slate-400,
+html.light span.text-slate-300,
+html.light span.text-slate-400,
+html.light div.text-slate-300,
+html.light div.text-slate-400,
+html.light label.text-slate-400 {
+  color: var(--text-secondary) !important;
+}
+
+html.light .text-slate-500 {
+  color: #718096 !important;
+}
+
+/* Input elements in Light Mode */
+html.light input:not([type="checkbox"]):not([type="radio"]),
+html.light select,
+html.light textarea {
+  background-color: var(--input-bg) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--input-border) !important;
+}
+
+html.light input::placeholder,
+html.light textarea::placeholder {
+  color: #8292A6 !important;
+}
+
+/* SVG gauge track override */
+html.light .aqi-gauge-bg-track {
+  stroke: #DCE5EE !important;
+}
+
+/* Shadows */
+html.light .shadow-card {
+  box-shadow: var(--card-shadow) !important;
+}
+
+/* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #080D14;
+  background: var(--background);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #172330;
+  background: var(--surface-elevated);
   border-radius: 9999px;
 }
 
@@ -28,22 +221,22 @@
   background: #10B981;
 }
 
-/* Leaflet dark theme map tweaks */
+/* Leaflet theme map tweaks */
 .leaflet-container {
-  background-color: #080D14 !important;
+  background-color: var(--background) !important;
   font-family: 'Inter', sans-serif !important;
 }
 
 .leaflet-popup-content-wrapper {
-  background: #101923 !important;
-  color: #F8FAFC !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  background: var(--surface) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border) !important;
   border-radius: 12px !important;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.7) !important;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2) !important;
 }
 
 .leaflet-popup-tip {
-  background: #101923 !important;
+  background: var(--surface) !important;
 }
 
 /* Smooth scrolling for anchor links */
@@ -58,14 +251,19 @@ html {
   border-radius: 8px;
 }
 
-/* Recharts tooltip and legend text color override for dark theme */
+/* Recharts tooltip and legend text color override */
 .recharts-default-tooltip {
-  background-color: #101923 !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  background-color: var(--surface) !important;
+  border: 1px solid var(--border) !important;
   border-radius: 12px !important;
+  box-shadow: var(--card-shadow) !important;
 }
 
 .recharts-legend-item-text {
-  color: #94A3B8 !important;
+  color: var(--text-secondary) !important;
   font-size: 11px !important;
+}
+
+html.light .recharts-cartesian-grid line {
+  stroke: var(--border) !important;
 }

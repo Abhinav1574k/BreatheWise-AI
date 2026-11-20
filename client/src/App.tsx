@@ -28,7 +28,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   }
 
   return (
-    <div className="min-h-screen bg-[#080D14] flex flex-col">
+    <div className="min-h-screen bg-bw-bg text-bw-text flex flex-col transition-colors duration-200">
       <Navbar
         onToggleMobileMenu={() => setIsMobileMenuOpen((prev) => !prev)}
         isMobileMenuOpen={isMobileMenuOpen}
@@ -47,7 +47,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
             onClick={() => setIsMobileMenuOpen(false)}
           >
             <div 
-              className="w-72 h-full bg-[#080D14] border-r border-white/10 shadow-2xl animate-slide-in-left"
+              className="w-72 h-full bg-bw-bg border-r border-bw-border shadow-2xl animate-slide-in-left"
               onClick={(e) => e.stopPropagation()}
             >
               <Sidebar onCloseMobileMenu={() => setIsMobileMenuOpen(false)} />

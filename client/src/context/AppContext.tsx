@@ -116,15 +116,30 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const root = document.documentElement;
     if (isDarkMode) {
       root.classList.add('dark');
+      root.classList.remove('light');
       localStorage.setItem('bw_theme', 'dark');
     } else {
       root.classList.remove('dark');
+      root.classList.add('light');
       localStorage.setItem('bw_theme', 'light');
     }
   }, [isDarkMode]);
 
   const toggleTheme = () => {
-    setIsDarkMode((prev) => !prev);
+    setIsDarkMode((prev) => {
+      const next = !prev;
+      const root = document.documentElement;
+      if (next) {
+        root.classList.add('dark');
+        root.classList.remove('light');
+        localStorage.setItem('bw_theme', 'dark');
+      } else {
+        root.classList.remove('dark');
+        root.classList.add('light');
+        localStorage.setItem('bw_theme', 'light');
+      }
+      return next;
+    });
   };
 
   // Fetch AQI Data
