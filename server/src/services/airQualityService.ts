@@ -6,7 +6,8 @@ import {
   PollutantSubIndex, 
   AQIResult, 
   HourlyForecastPoint, 
-  AirQualityPayload 
+  AirQualityPayload,
+  PollutantValues
 } from '../types/index.js';
 
 // In-memory cache fallback for environments without active DB
@@ -20,7 +21,9 @@ interface CpcbBreakpoint {
   iHi: number;
 }
 
-const CPCB_BREAKPOINTS: Record<string, CpcbBreakpoint[]> = {
+// Official CPCB 8-Pollutant Breakpoints
+// Reference: Central Pollution Control Board (CPCB) NAQI Technical Report (October 2014)
+export const CPCB_BREAKPOINTS: Record<string, CpcbBreakpoint[]> = {
   pm2_5: [
     { bLo: 0, bHi: 30, iLo: 0, iHi: 50 },
     { bLo: 31, bHi: 60, iLo: 51, iHi: 100 },
@@ -69,6 +72,22 @@ const CPCB_BREAKPOINTS: Record<string, CpcbBreakpoint[]> = {
     { bLo: 209, bHi: 748, iLo: 301, iHi: 400 },
     { bLo: 749, bHi: 1000, iLo: 401, iHi: 500 },
   ],
+  ammonia: [
+    { bLo: 0, bHi: 200, iLo: 0, iHi: 50 },
+    { bLo: 201, bHi: 400, iLo: 51, iHi: 100 },
+    { bLo: 401, bHi: 800, iLo: 101, iHi: 200 },
+    { bLo: 801, bHi: 1200, iLo: 201, iHi: 300 },
+    { bLo: 1201, bHi: 1800, iLo: 301, iHi: 400 },
+    { bLo: 1801, bHi: 2500, iLo: 401, iHi: 500 },
+  ],
+  lead: [
+    { bLo: 0.0, bHi: 0.5, iLo: 0, iHi: 50 },
+    { bLo: 0.5, bHi: 1.0, iLo: 51, iHi: 100 },
+    { bLo: 1.1, bHi: 2.0, iLo: 101, iHi: 200 },
+    { bLo: 2.1, bHi: 3.0, iLo: 201, iHi: 300 },
+    { bLo: 3.1, bHi: 3.5, iLo: 301, iHi: 400 },
+    { bLo: 3.6, bHi: 5.0, iLo: 401, iHi: 500 },
+  ],
 };
 
 export function getAQICategory(aqi: number): { category: AQICategory; color: string } {
@@ -82,7 +101,7 @@ export function getAQICategory(aqi: number): { category: AQICategory; color: str
 
 export function calculateSubIndex(pollutant: string, concentration: number): number {
   const breakpoints = CPCB_BREAKPOINTS[pollutant];
-  if (!breakpoints || concentration < 0) return 0;
+  if (!breakpoints || concentration < 0 || isNaN(concentration)) return 0;
 
   for (const bp of breakpoints) {
     if (concentration >= bp.bLo && concentration <= bp.bHi) {
@@ -99,45 +118,75 @@ export function calculateSubIndex(pollutant: string, concentration: number): num
   return 0;
 }
 
-export function calculateCpcbAQI(values: {
-  pm2_5: number;
-  pm10: number;
-  nitrogen_dioxide: number;
-  sulphur_dioxide: number;
-  carbon_monoxide: number; // in mg/m³
-  ozone: number;
-}): {
+export function calculateCpcbAQI(values: PollutantValues): {
   aqi: number;
   dominantPollutant: string;
   dominantPollutantName: string;
   breakdown: PollutantSubIndex[];
+  cpcbQualified: boolean;
+  qualificationNote?: string;
 } {
-  const subIndices: Array<{ key: string; name: string; val: number; unit: string; sub: number }> = [
-    { key: 'pm2_5', name: 'PM2.5 (Fine Particles)', val: values.pm2_5, unit: 'µg/m³', sub: calculateSubIndex('pm2_5', values.pm2_5) },
-    { key: 'pm10', name: 'PM10 (Coarse Particles)', val: values.pm10, unit: 'µg/m³', sub: calculateSubIndex('pm10', values.pm10) },
-    { key: 'nitrogen_dioxide', name: 'Nitrogen Dioxide (NO₂)', val: values.nitrogen_dioxide, unit: 'µg/m³', sub: calculateSubIndex('nitrogen_dioxide', values.nitrogen_dioxide) },
-    { key: 'sulphur_dioxide', name: 'Sulphur Dioxide (SO₂)', val: values.sulphur_dioxide, unit: 'µg/m³', sub: calculateSubIndex('sulphur_dioxide', values.sulphur_dioxide) },
-    { key: 'carbon_monoxide', name: 'Carbon Monoxide (CO)', val: values.carbon_monoxide, unit: 'mg/m³', sub: calculateSubIndex('carbon_monoxide', values.carbon_monoxide) },
-    { key: 'ozone', name: 'Ozone (O₃)', val: values.ozone, unit: 'µg/m³', sub: calculateSubIndex('ozone', values.ozone) },
+  const pollutantDefs: Array<{
+    key: string;
+    name: string;
+    val?: number | null;
+    unit: string;
+    period: '24-hour' | '8-hour';
+  }> = [
+    { key: 'pm2_5', name: 'PM2.5 (Fine Particles)', val: values.pm2_5, unit: 'µg/m³', period: '24-hour' },
+    { key: 'pm10', name: 'PM10 (Coarse Particles)', val: values.pm10, unit: 'µg/m³', period: '24-hour' },
+    { key: 'nitrogen_dioxide', name: 'Nitrogen Dioxide (NO₂)', val: values.nitrogen_dioxide, unit: 'µg/m³', period: '24-hour' },
+    { key: 'sulphur_dioxide', name: 'Sulphur Dioxide (SO₂)', val: values.sulphur_dioxide, unit: 'µg/m³', period: '24-hour' },
+    { key: 'carbon_monoxide', name: 'Carbon Monoxide (CO)', val: values.carbon_monoxide, unit: 'mg/m³', period: '8-hour' },
+    { key: 'ozone', name: 'Ozone (O₃)', val: values.ozone, unit: 'µg/m³', period: '8-hour' },
   ];
 
-  let maxSub = 0;
-  let dominant = subIndices[0];
+  if (values.ammonia !== undefined && values.ammonia !== null) {
+    pollutantDefs.push({ key: 'ammonia', name: 'Ammonia (NH₃)', val: values.ammonia, unit: 'µg/m³', period: '24-hour' });
+  }
+  if (values.lead !== undefined && values.lead !== null) {
+    pollutantDefs.push({ key: 'lead', name: 'Lead (Pb)', val: values.lead, unit: 'µg/m³', period: '24-hour' });
+  }
 
-  const breakdown: PollutantSubIndex[] = subIndices.map((item) => {
-    const { category, color } = getAQICategory(item.sub);
-    if (item.sub > maxSub) {
-      maxSub = item.sub;
+  // CPCB Qualification Rule:
+  // Must have at least 3 pollutants monitored, AND at least one must be PM2.5 or PM10.
+  const validPollutants = pollutantDefs.filter(
+    (p) => p.val !== undefined && p.val !== null && !isNaN(p.val) && p.val >= 0
+  );
+  const hasParticulate = validPollutants.some((p) => p.key === 'pm2_5' || p.key === 'pm10');
+  const cpcbQualified = validPollutants.length >= 3 && hasParticulate;
+
+  let qualificationNote: string | undefined;
+  if (!cpcbQualified) {
+    if (validPollutants.length < 3) {
+      qualificationNote = `Official CPCB standard requires at least 3 monitored pollutants (found ${validPollutants.length}). Sub-index estimates displayed for individual available parameters.`;
+    } else if (!hasParticulate) {
+      qualificationNote = 'Official CPCB standard requires at least one particulate parameter (PM2.5 or PM10) to determine overall National AQI.';
+    }
+  }
+
+  let maxSub = 0;
+  let dominant = pollutantDefs[0];
+
+  const breakdown: PollutantSubIndex[] = pollutantDefs.map((item) => {
+    const rawVal = item.val !== undefined && item.val !== null && !isNaN(item.val) ? item.val : 0;
+    const sub = calculateSubIndex(item.key, rawVal);
+    const { category, color } = getAQICategory(sub);
+
+    if (sub > maxSub && item.val !== undefined && item.val !== null) {
+      maxSub = sub;
       dominant = item;
     }
+
     return {
       pollutant: item.key,
       name: item.name,
-      value: Math.round(item.val * 10) / 10,
+      value: Math.round(rawVal * 10) / 10,
       unit: item.unit,
-      subIndex: item.sub,
+      subIndex: sub,
       category,
       color,
+      averagingPeriod: item.period,
     };
   });
 
@@ -146,6 +195,8 @@ export function calculateCpcbAQI(values: {
     dominantPollutant: dominant.key,
     dominantPollutantName: dominant.name,
     breakdown,
+    cpcbQualified,
+    qualificationNote,
   };
 }
 
@@ -173,6 +224,11 @@ export async function fetchAirQualityData(
   country: string = 'India',
   state?: string
 ): Promise<AirQualityPayload> {
+  // Validate geographic bounds strictly
+  if (isNaN(latitude) || isNaN(longitude) || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+    throw new Error(`Invalid geographic coordinates [lat: ${latitude}, lon: ${longitude}]. Latitude must be between -90 and 90, longitude between -180 and 180.`);
+  }
+
   const roundedLat = Math.round(latitude * 100) / 100;
   const roundedLon = Math.round(longitude * 100) / 100;
   const cacheKey = `aq_${roundedLat}_${roundedLon}`;
@@ -204,15 +260,15 @@ export async function fetchAirQualityData(
 
     const current = data.current || {};
     // Open-Meteo provides CO in µg/m³; CPCB standard uses mg/m³ (1 mg = 1000 µg)
-    const coInMg = (current.carbon_monoxide || 0) / 1000;
+    const coInMg = current.carbon_monoxide !== undefined ? current.carbon_monoxide / 1000 : null;
 
     const cpcb = calculateCpcbAQI({
-      pm2_5: current.pm2_5 || 0,
-      pm10: current.pm10 || 0,
-      nitrogen_dioxide: current.nitrogen_dioxide || 0,
-      sulphur_dioxide: current.sulphur_dioxide || 0,
+      pm2_5: current.pm2_5,
+      pm10: current.pm10,
+      nitrogen_dioxide: current.nitrogen_dioxide,
+      sulphur_dioxide: current.sulphur_dioxide,
       carbon_monoxide: coInMg,
-      ozone: current.ozone || 0,
+      ozone: current.ozone,
     });
 
     const { category, color } = getAQICategory(cpcb.aqi);
@@ -223,7 +279,6 @@ export async function fetchAirQualityData(
     const hourlyPm10: number[] = data.hourly?.pm10 || [];
     const hourlyNo2: number[] = data.hourly?.nitrogen_dioxide || [];
     const hourlyOzone: number[] = data.hourly?.ozone || [];
-    const hourlyUsAqi: number[] = data.hourly?.us_aqi || [];
 
     const nowIso = new Date().toISOString();
     const currentIndex = hourlyTimes.findIndex((t) => new Date(t).getTime() >= new Date().getTime() - 3600000);
@@ -277,8 +332,8 @@ export async function fetchAirQualityData(
       };
     });
 
-    const bestWindow = lowestAqiTime || 'Early morning (06:00 - 08:00)';
-    const peakWindow = highestAqiTime || 'Evening peak traffic (18:00 - 21:00)';
+    const bestWindow = lowestAqiTime || 'Mid-day solar dispersion window (12:00 - 14:00)';
+    const peakWindow = highestAqiTime || 'Evening temperature inversion & traffic peak (18:00 - 21:00)';
 
     const payload: AirQualityPayload = {
       location: {
@@ -294,20 +349,23 @@ export async function fetchAirQualityData(
         color,
         dominantPollutant: cpcb.dominantPollutant,
         dominantPollutantName: cpcb.dominantPollutantName,
-        standard: 'CPCB_NAQI',
+        standard: 'MODELLED_CPCB_NAQI',
         breakdown: cpcb.breakdown,
-        dataFreshness: 'Updated just now',
+        cpcbQualified: cpcb.cpcbQualified,
+        qualificationNote: cpcb.qualificationNote,
+        averagingBasis: 'Modelled hourly estimates evaluated against CPCB 24-hr (particulates/gases) & 8-hr (CO/O₃) breakpoints',
+        dataFreshness: 'Updated just now (Model Forecast)',
         observedAt: current.time || nowIso,
-        dataSource: 'Open-Meteo Atmospheric Chemistry Models (CAMS/ECMWF)',
+        dataSource: 'Open-Meteo European CAMS & ECMWF Boundary Layer Models',
         dataType: 'Model-Based Atmospheric Estimation',
-        summary: `The Indian National AQI for ${locationName} is ${cpcb.aqi} (${category}), driven primarily by ${cpcb.dominantPollutantName}.`,
+        summary: `Modelled CPCB-Equivalent Index for ${locationName} is ${cpcb.aqi} (${category}), driven primarily by ${cpcb.dominantPollutantName}. (Atmospheric model estimate, not official ground station measurement).`,
         healthAdvisory: getHealthAdvisory(category),
       },
       usAqi: current.us_aqi,
       europeanAqi: current.european_aqi,
       hourly: hourlyPoints,
       dailyInsight: {
-        summary: `Air quality today in ${locationName} registers ${cpcb.aqi} (${category}). Atmospheric dispersion peaks during mid-day sunlight, while surface inversions trap particulate matter during dawn and late evening.`,
+        summary: `Modelled atmospheric estimate for ${locationName} indicates an equivalent CPCB category of ${category} (${cpcb.aqi}). Atmospheric dispersion peaks during mid-day sunlight, while surface inversions trap particulate matter during dawn and late evening.`,
         bestOutdoorWindow: bestWindow,
         peakPollutionWindow: peakWindow,
         recommendedActions: [
@@ -399,21 +457,23 @@ function getFallbackPayload(
       color,
       dominantPollutant: cpcb.dominantPollutant,
       dominantPollutantName: cpcb.dominantPollutantName,
-      standard: 'CPCB_NAQI',
+      standard: 'MODELLED_CPCB_NAQI',
       breakdown: cpcb.breakdown,
+      cpcbQualified: true,
+      averagingBasis: 'Simulated Model Approximation',
       dataFreshness: 'Simulated Model Estimate (Network Offline Mode)',
       observedAt: new Date().toISOString(),
       dataSource: 'BreatheWise Offline Model Engine',
       dataType: 'Simulated',
-      summary: `Atmospheric simulation indicates moderate air conditions in ${locationName}.`,
+      summary: `Simulated atmospheric model indicates moderate conditions for ${locationName}. (Not official station data).`,
       healthAdvisory: getHealthAdvisory(category),
     },
     usAqi: 115,
     europeanAqi: 48,
     hourly,
     dailyInsight: {
-      summary: `Offline modeling estimate: Atmospheric particulates fluctuate with daily thermal boundaries.`,
-      bestOutdoorWindow: '10:00 AM - 1:00 PM',
+      summary: `Offline atmospheric simulation: Particulate concentrations fluctuate with diurnal thermal boundaries.`,
+      bestOutdoorWindow: '11:00 AM - 1:00 PM',
       peakPollutionWindow: '7:00 PM - 10:00 PM',
       recommendedActions: [
         'Prefer indoor gym training if local smog haze is visibly observed.',

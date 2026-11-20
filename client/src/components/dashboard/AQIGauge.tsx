@@ -1,7 +1,7 @@
 import React from 'react';
 import { AQIResult } from '../../types';
 import { AQIBadge } from '../ui/AQIBadge';
-import { ShieldCheck, Info, Gauge, ArrowUpRight } from 'lucide-react';
+import { ShieldCheck, Info, CheckCircle2, AlertTriangle } from 'lucide-react';
 
 interface AQIGaugeProps {
   current: AQIResult;
@@ -34,18 +34,24 @@ export const AQIGauge: React.FC<AQIGaugeProps> = ({
       />
 
       {/* Header bar */}
-      <div className="flex items-start justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div>
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold tracking-wider uppercase text-emerald-400">
-              Indian National AQI (NAQI)
+              Modelled CPCB-Equivalent Index
             </span>
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-slate-400 font-mono">
-              CPCB Method
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 font-mono">
+              Model-Based Atmospheric Estimation
             </span>
+            {current.cpcbQualified && (
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/10 border border-sky-500/20 text-sky-300 font-mono flex items-center gap-1">
+                <CheckCircle2 className="w-2.5 h-2.5" />
+                CPCB Standard Qualified (≥3 Pollutants)
+              </span>
+            )}
           </div>
-          <h2 className="text-xl font-bold text-slate-100 mt-1">
-            {locationName} Air Quality
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-100 mt-1">
+            {locationName} Air Quality Index
           </h2>
         </div>
 
@@ -122,13 +128,13 @@ export const AQIGauge: React.FC<AQIGaugeProps> = ({
             <div className="p-2.5 rounded-lg bg-[#080D14]/60 border border-white/5">
               <span className="text-slate-400 block text-[11px]">US EPA Standard</span>
               <span className="font-mono font-bold text-slate-200">
-                {usAqi ? `${usAqi} AQI` : 'Modeled CPCB'}
+                {usAqi !== undefined ? `${usAqi} AQI` : 'Modelled Equivalent'}
               </span>
             </div>
             <div className="p-2.5 rounded-lg bg-[#080D14]/60 border border-white/5">
               <span className="text-slate-400 block text-[11px]">European Air Index</span>
               <span className="font-mono font-bold text-slate-200">
-                {europeanAqi ? `${europeanAqi} AQI` : 'Modeled'}
+                {europeanAqi !== undefined ? `${europeanAqi} AQI` : 'Modelled Equivalent'}
               </span>
             </div>
           </div>
@@ -137,13 +143,15 @@ export const AQIGauge: React.FC<AQIGaugeProps> = ({
 
       {/* Footer provenance & freshness */}
       <div className="pt-4 border-t border-white/5 flex flex-col sm:flex-row sm:items-center justify-between text-[11px] text-slate-400 gap-2">
-        <div className="flex items-center space-x-2">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-          <span>{current.dataType}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center space-x-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+            <span className="font-medium text-slate-300">{current.dataType}</span>
+          </div>
           <span>•</span>
           <span className="text-slate-400">{current.dataSource}</span>
         </div>
-        <div className="font-mono text-slate-400">
+        <div className="font-mono text-slate-400 text-xs">
           Freshness: <span className="text-emerald-400">{current.dataFreshness}</span>
         </div>
       </div>

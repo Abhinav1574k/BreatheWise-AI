@@ -76,7 +76,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobileMenu }) => {
             <span>Data Transparency</span>
           </div>
           <p className="text-[11px] text-slate-400 leading-relaxed">
-            Standard: <span className="text-slate-200 font-mono">CPCB Indian NAQI</span>. 
+            Standard: <span className="text-slate-200 font-mono">Modelled CPCB-Equivalent</span>. 
             Hourly atmospheric telemetry from Open-Meteo CAMS models.
           </p>
           {airQualityData?.current && (

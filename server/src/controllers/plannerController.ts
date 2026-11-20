@@ -4,8 +4,20 @@ import { generateDailyPlan, PlannerInput } from '../services/plannerService.js';
 export async function handleGeneratePlan(req: Request, res: Response) {
   try {
     const body = req.body as PlannerInput;
-    if (body.latitude === undefined || body.longitude === undefined) {
-      return res.status(400).json({ success: false, error: 'latitude and longitude are required' });
+    if (
+      body.latitude === undefined || 
+      body.longitude === undefined ||
+      isNaN(body.latitude) ||
+      isNaN(body.longitude) ||
+      body.latitude < -90 ||
+      body.latitude > 90 ||
+      body.longitude < -180 ||
+      body.longitude > 180
+    ) {
+      return res.status(400).json({ 
+        success: false, 
+        error: 'Valid latitude (-90 to 90) and longitude (-180 to 180) are required' 
+      });
     }
 
     const plan = await generateDailyPlan({

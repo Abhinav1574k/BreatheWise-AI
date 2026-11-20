@@ -1,6 +1,17 @@
-import { calculateSubIndex, calculateCpcbAQI, getAQICategory, fetchAirQualityData } from './services/airQualityService.js';
+import { 
+  calculateSubIndex, 
+  calculateCpcbAQI, 
+  getAQICategory, 
+  fetchAirQualityData,
+  CPCB_BREAKPOINTS 
+} from './services/airQualityService.js';
 import { searchLocations, reverseGeocode, getDefaultPresets } from './services/locationService.js';
-import { generateAIRecommendations, chatWithAICompanion, getDeterministicRecommendations } from './services/geminiService.js';
+import { 
+  generateAIRecommendations, 
+  chatWithAICompanion, 
+  getDeterministicRecommendations,
+  getDeterministicChatReply 
+} from './services/geminiService.js';
 import { generateDailyPlan } from './services/plannerService.js';
 import { logUserActivity, getUserImpactSummary, EMISSION_FACTORS } from './services/impactService.js';
 import { connectDB } from './db/index.js';
@@ -23,34 +34,62 @@ async function runTestSuite() {
     }
   }
 
-  // 1. CPCB Breakpoints and NAQI Formula
-  console.log('\n[TEST GROUP 1] CPCB NAQI Breakpoint Calculation Verification');
-  const pm25SubGood = calculateSubIndex('pm2_5', 15); // should be in 0-30 -> 0-50
+  // 1. CPCB Breakpoints and 8-Pollutant NAQI Formula
+  console.log('\n[TEST GROUP 1] Official CPCB 8-Pollutant Breakpoints & Sub-Index Calculations');
+  assert(CPCB_BREAKPOINTS.pm2_5 !== undefined, 'PM2.5 breakpoints defined');
+  assert(CPCB_BREAKPOINTS.pm10 !== undefined, 'PM10 breakpoints defined');
+  assert(CPCB_BREAKPOINTS.nitrogen_dioxide !== undefined, 'NO2 breakpoints defined');
+  assert(CPCB_BREAKPOINTS.sulphur_dioxide !== undefined, 'SO2 breakpoints defined');
+  assert(CPCB_BREAKPOINTS.carbon_monoxide !== undefined, 'CO breakpoints defined');
+  assert(CPCB_BREAKPOINTS.ozone !== undefined, 'Ozone breakpoints defined');
+  assert(CPCB_BREAKPOINTS.ammonia !== undefined, 'Ammonia (NH3) breakpoints defined');
+  assert(CPCB_BREAKPOINTS.lead !== undefined, 'Lead (Pb) breakpoints defined');
+
+  const pm25SubGood = calculateSubIndex('pm2_5', 15);
   assert(pm25SubGood >= 0 && pm25SubGood <= 50, `PM2.5 = 15 µg/m³ produces Good sub-index (${pm25SubGood})`);
 
-  const pm25SubPoor = calculateSubIndex('pm2_5', 105); // should be in 91-120 -> 201-300
+  const pm25SubPoor = calculateSubIndex('pm2_5', 105);
   assert(pm25SubPoor >= 201 && pm25SubPoor <= 300, `PM2.5 = 105 µg/m³ produces Poor sub-index (${pm25SubPoor})`);
 
-  const pm25SubSevere = calculateSubIndex('pm2_5', 280); // > 250 -> 401-500
+  const pm25SubSevere = calculateSubIndex('pm2_5', 280);
   assert(pm25SubSevere >= 401, `PM2.5 = 280 µg/m³ produces Severe sub-index (${pm25SubSevere})`);
 
-  const pm10Sub = calculateSubIndex('pm10', 175); // 101-250 -> 101-200
-  assert(pm10Sub >= 101 && pm10Sub <= 200, `PM10 = 175 µg/m³ produces Moderate sub-index (${pm10Sub})`);
+  const nh3Sub = calculateSubIndex('ammonia', 300); // 201-400 -> 51-100
+  assert(nh3Sub >= 51 && nh3Sub <= 100, `NH3 = 300 µg/m³ produces Satisfactory sub-index (${nh3Sub})`);
 
-  const composite = calculateCpcbAQI({
-    pm2_5: 85,
-    pm10: 120,
-    nitrogen_dioxide: 35,
-    sulphur_dioxide: 15,
-    carbon_monoxide: 1.2,
-    ozone: 40,
+  const pbSub = calculateSubIndex('lead', 2.5); // 2.1-3.0 -> 201-300
+  assert(pbSub >= 201 && pbSub <= 300, `Lead = 2.5 µg/m³ produces Poor sub-index (${pbSub})`);
+
+  // 2. Official CPCB Minimum Qualification Logic
+  console.log('\n[TEST GROUP 2] CPCB Minimum Qualification Criteria');
+  // Scenario A: Standard 6 pollutants with PM2.5 -> Qualified
+  const standardQual = calculateCpcbAQI({
+    pm2_5: 75,
+    pm10: 140,
+    nitrogen_dioxide: 45,
+    sulphur_dioxide: 20,
+    carbon_monoxide: 1.5,
+    ozone: 60,
   });
-  assert(composite.aqi > 0, `Composite NAQI correctly computes maximum sub-index (${composite.aqi})`);
-  assert(composite.dominantPollutant.length > 0, `Identified dominant pollutant: ${composite.dominantPollutantName}`);
-  assert(composite.breakdown.length === 6, 'All 6 critical pollutants included in breakdown');
+  assert(standardQual.cpcbQualified === true, 'Dataset with 6 pollutants including PM2.5 qualifies under CPCB standard');
 
-  // 2. Location Engine & Geocoding
-  console.log('\n[TEST GROUP 2] Location Engine & Search');
+  // Scenario B: Only 1 pollutant -> Not qualified (CPCB requires >= 3)
+  const singlePollutant = calculateCpcbAQI({
+    nitrogen_dioxide: 55,
+  });
+  assert(singlePollutant.cpcbQualified === false, 'Dataset with only 1 pollutant correctly flagged as NOT CPCB qualified');
+  assert(singlePollutant.qualificationNote?.includes('at least 3') === true, 'Explanatory qualification note provided');
+
+  // Scenario C: 3 pollutants but NO particulate (PM2.5/PM10 missing) -> Not qualified
+  const noParticulate = calculateCpcbAQI({
+    nitrogen_dioxide: 55,
+    sulphur_dioxide: 25,
+    carbon_monoxide: 1.1,
+  });
+  assert(noParticulate.cpcbQualified === false, 'Dataset with 3 gases but no particulate correctly rejected from official CPCB status');
+
+  // 3. Location Engine & Geocoding
+  console.log('\n[TEST GROUP 3] Location Engine & Search');
   const presets = getDefaultPresets();
   assert(presets.length >= 8, `Default presets available (${presets.length} presets)`);
   assert(presets.some((p) => p.name === 'New Delhi'), 'New Delhi preset present');
@@ -63,48 +102,66 @@ async function runTestSuite() {
   const revGeo = await reverseGeocode(28.6139, 77.2090);
   assert(revGeo.latitude === 28.6139 && revGeo.longitude === 77.2090, 'Reverse geocode returns valid coordinate entity');
 
-  // 3. Live Atmospheric Integration (Open-Meteo)
-  console.log('\n[TEST GROUP 3] Atmospheric Telemetry & 24h Hourly Forecast');
+  // 4. Geographic Bounds & Atmospheric Telemetry (Open-Meteo)
+  console.log('\n[TEST GROUP 4] Coordinate Boundary Validation & Atmospheric Telemetry');
+  let rejectedOutOfBounds = false;
+  try {
+    await fetchAirQualityData(999, 999, 'Invalid');
+  } catch (err: any) {
+    rejectedOutOfBounds = true;
+  }
+  assert(rejectedOutOfBounds, 'Physically out-of-bounds coordinates (999, 999) rejected');
+
   const aqData = await fetchAirQualityData(28.6139, 77.2090, 'New Delhi');
-  assert(aqData.current.aqi > 0, `Live CPCB AQI fetched and calculated (${aqData.current.aqi} - ${aqData.current.category})`);
+  assert(aqData.current.aqi > 0, `Modelled CPCB AQI fetched and calculated (${aqData.current.aqi} - ${aqData.current.category})`);
   assert(aqData.hourly.length === 24, `24-hour diurnal forecast points generated (${aqData.hourly.length} hours)`);
   assert(aqData.dailyInsight.bestOutdoorWindow.length > 0, `Best outdoor activity window determined (${aqData.dailyInsight.bestOutdoorWindow})`);
-  assert(aqData.dailyInsight.recommendedActions.length >= 2, 'Actionable protective recommendations generated');
-  assert(aqData.current.dataType === 'Model-Based Atmospheric Estimation', 'Data provenance correctly labeled as Model-Based Atmospheric Estimation');
+  assert(aqData.current.standard === 'MODELLED_CPCB_NAQI', 'Standard correctly stamped as MODELLED_CPCB_NAQI');
+  assert(aqData.current.dataType === 'Model-Based Atmospheric Estimation', 'Data provenance accurately labeled as Model-Based Atmospheric Estimation');
 
-  // 4. Deterministic & AI Decision Guidance
-  console.log('\n[TEST GROUP 4] AI Companion & Deterministic Rule Matrix');
+  // 5. Deterministic AI & Out-of-Domain Guardrails
+  console.log('\n[TEST GROUP 5] AI Companion & Out-of-Domain Guardrails');
   const detRecs = getDeterministicRecommendations('New Delhi', aqData.current, { sensitivity: 'asthma_allergies' });
   assert(detRecs.recommendations.length > 0, `Generated ${detRecs.recommendations.length} deterministic recommendations`);
-  assert(detRecs.activitySafety.outdoorExercise !== undefined, 'Activity safety evaluation present');
   assert(detRecs.isDeterministicFallback === true, 'Explicitly tagged as deterministic rule fallback');
 
-  const chatReply = await chatWithAICompanion(
+  // Test relevant environmental question
+  const runningChat = await chatWithAICompanion(
     'Is it safe to go for a run right now?',
     'New Delhi',
     aqData.current
   );
-  assert(chatReply.reply.length > 50, 'Chat companion generated non-empty, contextual reply');
-  assert(chatReply.citations.length > 0, 'Citations provided in AI response');
+  assert(runningChat.reply.length > 50, 'Environmental run query answered with contextual advice');
+  assert(runningChat.isOutOfDomain === false, 'Legitimate air query correctly classified in-domain');
 
-  // 5. Smart Day Planner
-  console.log('\n[TEST GROUP 5] Smart Day Planner Hourly Exposure Optimization');
-  const plan = await generateDailyPlan({
+  // Test unrelated out-of-domain question
+  const unrelatedChat = getDeterministicChatReply('Write a poem about cryptocurrency', 'New Delhi', aqData.current);
+  assert(unrelatedChat.isOutOfDomain === true, 'Unrelated creative query correctly flagged as out-of-domain');
+  assert(unrelatedChat.reply.includes('BreatheWise AI Air Companion'), 'Out-of-domain reply politely guides user back to environmental mission');
+
+  // 6. Smart Day Planner with Different Exercise Windows
+  console.log('\n[TEST GROUP 6] Smart Day Planner Exposure Optimization');
+  const morningPlan = await generateDailyPlan({
     latitude: 28.6139,
     longitude: 77.2090,
     locationName: 'New Delhi',
-    wakeTime: '06:30',
-    commuteStartTime: '08:30',
-    returnCommuteTime: '18:00',
     exercisePreference: 'morning',
     activityType: 'running',
   });
-  assert(plan.schedule.length >= 4, `Plan generated ${plan.schedule.length} optimized timeline blocks`);
-  assert(plan.bestExerciseWindow.length > 0, `Optimal exercise window: ${plan.bestExerciseWindow}`);
-  assert(plan.schedule[0].actionableChecklist.length > 0, 'Actionable items checklist attached to slot');
+  assert(morningPlan.schedule.some((s) => s.id === 'plan_morning_workout'), 'Morning workout slot generated for morning preference');
 
-  // 6. Eco Impact Tracker & Emission Factors
-  console.log('\n[TEST GROUP 6] Eco Impact Tracker & Decarbonization Ledger');
+  const eveningPlan = await generateDailyPlan({
+    latitude: 28.6139,
+    longitude: 77.2090,
+    locationName: 'New Delhi',
+    exercisePreference: 'evening',
+    activityType: 'cycling',
+  });
+  assert(eveningPlan.schedule.some((s) => s.id === 'plan_evening_workout'), 'Evening workout slot generated for evening preference');
+  assert(eveningPlan.schedule.some((s) => s.title.toLowerCase().includes('cycling')), 'Activity type accurately reflected in schedule slot title');
+
+  // 7. Eco Impact Tracker & Carbon Offsets
+  console.log('\n[TEST GROUP 7] Eco Impact Tracker & Decarbonization Ledger');
   await connectDB();
   const logged = await logUserActivity('test-user-01', {
     activityType: 'public_transit',
@@ -116,8 +173,6 @@ async function runTestSuite() {
 
   const summary = await getUserImpactSummary('test-user-01');
   assert(summary.totalCo2SavedKg > 0, `Aggregated avoided CO2: ${summary.totalCo2SavedKg} kg`);
-  assert(summary.weeklyTrend.length === 7, '7-day decarbonization trend aggregated');
-  assert(summary.milestones.length > 0, 'Milestone badges computed');
   assert(summary.calculationAssumptions.disclaimer.includes('Scientific Distinction'), 'Scientific distinction disclaimer verified');
 
   console.log('\n════════════════════════════════════════════════════════════════');

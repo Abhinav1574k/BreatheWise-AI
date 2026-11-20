@@ -7,12 +7,14 @@ export type AQICategory =
   | 'Severe';
 
 export interface PollutantValues {
-  pm2_5: number; // µg/m³
-  pm10: number; // µg/m³
-  nitrogen_dioxide: number; // µg/m³
-  sulphur_dioxide: number; // µg/m³
-  carbon_monoxide: number; // mg/m³
-  ozone: number; // µg/m³
+  pm2_5?: number | null; // µg/m³
+  pm10?: number | null; // µg/m³
+  nitrogen_dioxide?: number | null; // µg/m³
+  sulphur_dioxide?: number | null; // µg/m³
+  carbon_monoxide?: number | null; // mg/m³
+  ozone?: number | null; // µg/m³
+  ammonia?: number | null; // µg/m³ (NH3)
+  lead?: number | null; // µg/m³ (Pb)
 }
 
 export interface PollutantSubIndex {
@@ -23,6 +25,7 @@ export interface PollutantSubIndex {
   subIndex: number;
   category: AQICategory;
   color: string;
+  averagingPeriod: '24-hour' | '8-hour';
 }
 
 export interface AQIResult {
@@ -31,8 +34,11 @@ export interface AQIResult {
   color: string;
   dominantPollutant: string;
   dominantPollutantName: string;
-  standard: 'CPCB_NAQI' | 'US_EPA';
+  standard: 'MODELLED_CPCB_NAQI' | 'CPCB_NAQI' | 'US_EPA';
   breakdown: PollutantSubIndex[];
+  cpcbQualified: boolean;
+  qualificationNote?: string;
+  averagingBasis: string;
   dataFreshness: string;
   observedAt: string;
   dataSource: string;
@@ -83,6 +89,11 @@ export interface UserPreferences {
     hasChildren: boolean;
     hasElderly: boolean;
     hasPets: boolean;
+  };
+  notificationSettings?: {
+    highPollutionAlert: boolean;
+    dailyMorningBrief: boolean;
+    thresholdAqi: number;
   };
 }
 

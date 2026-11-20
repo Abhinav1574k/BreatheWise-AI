@@ -16,8 +16,8 @@ export async function handleReverseGeocode(req: Request, res: Response) {
     const lat = parseFloat(req.query.lat as string);
     const lon = parseFloat(req.query.lon as string);
 
-    if (isNaN(lat) || isNaN(lon)) {
-      return res.status(400).json({ success: false, error: 'Valid latitude and longitude are required' });
+    if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+      return res.status(400).json({ success: false, error: 'Valid latitude (-90 to 90) and longitude (-180 to 180) are required' });
     }
 
     const result = await reverseGeocode(lat, lon);

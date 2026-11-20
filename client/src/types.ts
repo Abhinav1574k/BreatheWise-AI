@@ -14,6 +14,7 @@ export interface PollutantSubIndex {
   subIndex: number;
   category: AQICategory;
   color: string;
+  averagingPeriod?: '24-hour' | '8-hour';
 }
 
 export interface AQIResult {
@@ -22,8 +23,11 @@ export interface AQIResult {
   color: string;
   dominantPollutant: string;
   dominantPollutantName: string;
-  standard: 'CPCB_NAQI' | 'US_EPA';
+  standard: 'MODELLED_CPCB_NAQI' | 'CPCB_NAQI' | 'US_EPA';
   breakdown: PollutantSubIndex[];
+  cpcbQualified?: boolean;
+  qualificationNote?: string;
+  averagingBasis?: string;
   dataFreshness: string;
   observedAt: string;
   dataSource: string;

@@ -34,7 +34,8 @@ CRITICAL OPERATIONAL RULES:
 3. MEDICAL GUARDRAIL: You are an environmental intelligence assistant, NOT a physician. Never diagnose conditions, prescribe medications, or replace medical advice. If asked about severe symptoms, advise consulting a certified healthcare professional.
 4. TONE: Calm, objective, scientifically grounded, actionable, and non-alarmist.
 5. EXPLAINABILITY: Always explain *why* a precaution is recommended (e.g., explaining how fine particles PM2.5 penetrate deep into alveolar tissue, or how thermal inversions trap surface ozone).
-6. When structured JSON output is requested, return valid JSON conforming to the schema without markdown codeblocks or preamble.
+6. OUT-OF-DOMAIN STEERING: If the user asks an unrelated question outside environmental health, air quality, urban pollution, mobility, or climate sustainability, politely state your specialized role as BreatheWise Air Companion and steer them back to their location's air quality conditions.
+7. When structured JSON output is requested, return valid JSON conforming to the schema without markdown codeblocks or preamble.
 `;
 
 export async function generateAIRecommendations(
@@ -52,7 +53,7 @@ export async function generateAIRecommendations(
   const prompt = `
 Generate a structured environmental intelligence brief for the following context:
 Location: ${locationName}
-CPCB AQI: ${aqiData.aqi} (${aqiData.category})
+Modelled CPCB-Equivalent AQI: ${aqiData.aqi} (${aqiData.category})
 Dominant Pollutant: ${aqiData.dominantPollutantName}
 Breakdown:
 ${aqiData.breakdown.map((b) => `- ${b.name}: ${b.value} ${b.unit} (Sub-index: ${b.subIndex})`).join('\n')}
@@ -120,26 +121,28 @@ export async function chatWithAICompanion(
   aqiData?: AQIResult,
   userPreferences?: Partial<UserPreferences>,
   chatHistory: Array<{ role: 'user' | 'assistant'; content: string }> = []
-): Promise<{ reply: string; isFallback: boolean; citations: string[] }> {
+): Promise<{ reply: string; isFallback: boolean; citations: string[]; isOutOfDomain?: boolean }> {
   const client = getClient();
 
   if (!client) {
+    const fallbackResult = getDeterministicChatReply(message, locationName, aqiData, userPreferences);
     return {
-      reply: getDeterministicChatReply(message, locationName, aqiData, userPreferences),
+      reply: fallbackResult.reply,
       isFallback: true,
       citations: [
         'Central Pollution Control Board (CPCB) National Air Quality Index Guidelines',
         'World Health Organization (WHO) 2021 Global Air Quality Guidelines',
       ],
+      isOutOfDomain: fallbackResult.isOutOfDomain,
     };
   }
 
   const contextBlock = `
 CURRENT ENVIRONMENTAL CONTEXT:
 - City: ${locationName}
-- Current CPCB AQI: ${aqiData ? `${aqiData.aqi} (${aqiData.category})` : 'Unavailable'}
+- Current Modelled CPCB-Equivalent AQI: ${aqiData ? `${aqiData.aqi} (${aqiData.category})` : 'Unavailable'}
 - Dominant Pollutant: ${aqiData?.dominantPollutantName || 'General particulate matter'}
-- Model Provider: ${aqiData?.dataSource || 'Open-Meteo Model Engine'}
+- Model Provider: ${aqiData?.dataSource || 'Open-Meteo CAMS Model Engine'}
 - User Sensitivity Profile: ${userPreferences?.sensitivity || 'Standard adult'}
 `;
 
@@ -164,19 +167,21 @@ CURRENT ENVIRONMENTAL CONTEXT:
       reply,
       isFallback: false,
       citations: [
-        'Open-Meteo Atmospheric Chemistry Forecasting',
-        'CPCB National Air Quality Index Guidelines',
+        'Open-Meteo Atmospheric Chemistry Forecasting (CAMS/ECMWF)',
+        'CPCB National Air Quality Index Guidelines (October 2014)',
       ],
     };
   } catch (error: any) {
     console.error('[GeminiService] Chat generation failed:', error.message);
+    const fallbackResult = getDeterministicChatReply(message, locationName, aqiData, userPreferences);
     return {
-      reply: getDeterministicChatReply(message, locationName, aqiData, userPreferences),
+      reply: fallbackResult.reply,
       isFallback: true,
       citations: [
         'CPCB National Air Quality Index Guidelines',
         'BreatheWise Deterministic Health Matrix',
       ],
+      isOutOfDomain: fallbackResult.isOutOfDomain,
     };
   }
 }
@@ -274,7 +279,7 @@ export function getDeterministicRecommendations(
   }
 
   return {
-    summary: `Current ambient air in ${locationName} registers a CPCB index of ${aqi} (${aqiData.category}), with ${aqiData.dominantPollutantName} as the primary constituent.`,
+    summary: `Current ambient air in ${locationName} registers a Modelled CPCB-equivalent index of ${aqi} (${aqiData.category}), with ${aqiData.dominantPollutantName} as the primary constituent.`,
     riskLevel,
     recommendations: recs,
     activitySafety: {
@@ -304,38 +309,74 @@ export function getDeterministicRecommendations(
   };
 }
 
-function getDeterministicChatReply(
+export function getDeterministicChatReply(
   message: string,
   locationName: string,
   aqiData?: AQIResult,
   userPreferences?: Partial<UserPreferences>
-): string {
+): { reply: string; isOutOfDomain: boolean } {
   const lower = message.toLowerCase();
   const aqi = aqiData?.aqi || 110;
   const cat = aqiData?.category || 'Moderate';
   const dominant = aqiData?.dominantPollutantName || 'PM2.5';
 
+  // Check for out-of-domain keywords
+  const unrelatedKeywords = [
+    'poem', 'poetry', 'recipe', 'cook pasta', 'blockchain', 'bitcoin', 'crypto',
+    'python code', 'javascript code', 'write code', 'movie', 'football', 'cricket score',
+    'who won', 'sing a song', 'tell a joke'
+  ];
+  const isOutOfDomain = unrelatedKeywords.some((kw) => lower.includes(kw));
+
+  if (isOutOfDomain) {
+    return {
+      reply: `I am the **BreatheWise AI Air Companion**, specialized in urban air quality intelligence, environmental health protection, and exposure mitigation.\n\nWhile I cannot assist with general creative writing or unrelated topics, I can help you understand the current air quality in **${locationName}** (Current Modelled AQI: **${aqi} - ${cat}**), suggest optimal outdoor exercise hours, recommend N95 mask types, or guide you on home air purification. How can I help you plan your exposure today?`,
+      isOutOfDomain: true,
+    };
+  }
+
   if (lower.includes('jog') || lower.includes('run') || lower.includes('exercise') || lower.includes('workout')) {
     if (aqi <= 100) {
-      return `Yes, current conditions in **${locationName}** are favorable! The AQI is **${aqi} (${cat})**, which poses low physiological risk for aerobic exercise. To maximize lung health, choose routes through green parks rather than busy traffic arteries.`;
+      return {
+        reply: `Yes, current conditions in **${locationName}** are favorable! The Modelled CPCB AQI is **${aqi} (${cat})**, which poses low physiological risk for aerobic exercise. To maximize lung health, choose routes through green parks rather than busy traffic arteries.`,
+        isOutOfDomain: false,
+      };
     } else if (aqi <= 200) {
-      return `You can exercise, but with caution. Air quality in **${locationName}** is currently **${cat} (AQI ${aqi})** with elevated **${dominant}**. We recommend lowering workout intensity, shifting to early afternoon when solar heating aids dispersion, or exercising indoors if you experience throat tickling.`;
+      return {
+        reply: `You can exercise, but with caution. Air quality in **${locationName}** is currently **${cat} (AQI ${aqi})** with elevated **${dominant}**. We recommend lowering workout intensity, shifting to early afternoon when solar heating aids dispersion, or exercising indoors if you experience airway irritation.`,
+        isOutOfDomain: false,
+      };
     } else {
-      return `It is **not recommended** to jog outdoors right now. In **${locationName}**, the AQI is **${aqi} (${cat})**. During intense aerobic workouts, minute ventilation can increase from 6 L/min to over 60 L/min, driving massive amounts of fine particulate matter directly into your bronchial passages. Consider an indoor workout session today.`;
+      return {
+        reply: `It is **not recommended** to jog outdoors right now. In **${locationName}**, the Modelled AQI is **${aqi} (${cat})**. During intense aerobic workouts, minute ventilation can increase from 6 L/min to over 60 L/min, driving massive amounts of fine particulate matter directly into your bronchial passages. Consider an indoor workout session today.`,
+        isOutOfDomain: false,
+      };
     }
   }
 
   if (lower.includes('pm2.5') || lower.includes('pm 2.5') || lower.includes('what is pm')) {
-    return `**PM2.5** refers to microscopic particulate matter with an aerodynamic diameter smaller than 2.5 micrometers—about 30 times finer than a strand of human hair. Because of their tiny size, these particles bypass the nasal hairs and upper respiratory filters, penetrating deep into the lung alveoli and even entering the bloodstream. Common sources include vehicle combustion, industrial emissions, construction dust, and biomass burning. In ${locationName}, current PM2.5 sub-index is **${aqiData?.breakdown.find(b => b.pollutant === 'pm2_5')?.value || 'N/A'} µg/m³**.`;
+    return {
+      reply: `**PM2.5** refers to microscopic particulate matter with an aerodynamic diameter smaller than 2.5 micrometers—about 30 times finer than a strand of human hair. Because of their tiny size, these particles bypass nasal filtration and upper airway mucociliary clearance, penetrating deep into pulmonary alveoli and passing into systemic circulation. Common sources include vehicle combustion, industrial emissions, construction dust, and biomass burning. In ${locationName}, current PM2.5 sub-index is **${aqiData?.breakdown.find(b => b.pollutant === 'pm2_5')?.value || 'N/A'} µg/m³**.`,
+      isOutOfDomain: false,
+    };
   }
 
   if (lower.includes('smog') || lower.includes('prepare home') || lower.includes('indoor') || lower.includes('purifier')) {
-    return `To protect your indoor air during elevated pollution episodes in **${locationName}**:\n\n1. **Seal exterior gaps**: Keep windows and exterior doors shut during morning and evening rush hours when thermal inversions trap pollutants near the ground.\n2. **Run HEPA Purifiers**: True HEPA filters capture 99.97% of particles down to 0.3 microns. Ensure the CADR (Clean Air Delivery Rate) matches your room volume.\n3. **Avoid indoor sources**: Minimize indoor incense, candles, and dry-sweeping (use damp microfiber mopping).\n4. **Kitchen exhaust**: Always run the range hood when frying or sautéing on gas stoves.\n\n*(Note: Recommendations are based on ambient atmospheric models and building physics; indoor air quality may vary without a dedicated room sensor).*`;
+    return {
+      reply: `To protect your indoor air during elevated pollution episodes in **${locationName}**:\n\n1. **Seal exterior gaps**: Keep windows and exterior doors shut during morning and evening rush hours when thermal inversions trap pollutants near the ground.\n2. **Run HEPA Purifiers**: True HEPA filters capture 99.97% of particles down to 0.3 microns. Ensure the CADR (Clean Air Delivery Rate) matches your room volume.\n3. **Avoid indoor sources**: Minimize indoor incense, candles, and dry-sweeping (use damp microfiber mopping).\n4. **Kitchen exhaust**: Always run the range hood when frying or sautéing on gas stoves.\n\n*(Note: Recommendations are based on ambient atmospheric models and building physics; indoor air quality may vary without a dedicated room sensor).*`,
+      isOutOfDomain: false,
+    };
   }
 
   if (lower.includes('bike') || lower.includes('cycle') || lower.includes('commute')) {
-    return `For bike and two-wheeler commuting in **${locationName}** (Current AQI: **${aqi}**):\n\n- **Respirator**: Wear a well-fitted **N95 or FFP2 mask**. Cloth masks provide less than 20% filtration for sub-micron exhaust particles.\n- **Route planning**: Avoid waiting directly behind diesel trucks and idling buses at intersections, where localized PM2.5 and NO₂ spikes can be 5–10× the ambient regional average.\n- **Pacing**: Maintain an easy cycling cadence to keep your respiration rate moderate.`;
+    return {
+      reply: `For bike and two-wheeler commuting in **${locationName}** (Current Modelled AQI: **${aqi}**):\n\n- **Respirator**: Wear a well-fitted **N95 or FFP2 mask**. Cloth masks provide less than 20% filtration for sub-micron exhaust particles.\n- **Route planning**: Avoid waiting directly behind diesel trucks and idling buses at intersections, where localized PM2.5 and NO₂ spikes can be 5–10× the ambient regional average.\n- **Pacing**: Maintain an easy cycling cadence to keep your respiration rate moderate.`,
+      isOutOfDomain: false,
+    };
   }
 
-  return `In **${locationName}**, the current Indian National AQI is **${aqi} (${cat})**, with **${dominant}** as the primary driver.\n\nFor daily protection: ${aqi > 150 ? 'Consider an N95 mask for long outdoor commutes and shift vigorous sports indoors.' : 'Ambient conditions are relatively manageable today. Keep track of hourly fluctuations in your planner.'}\n\n*Feel free to ask me about safe workout timings, mask types, indoor air purification, or commuter precautions!*`;
+  return {
+    reply: `In **${locationName}**, the current Modelled CPCB-Equivalent AQI is **${aqi} (${cat})**, with **${dominant}** as the primary driver.\n\nFor daily protection: ${aqi > 150 ? 'Consider an N95 mask for long outdoor commutes and shift vigorous sports indoors.' : 'Ambient conditions are relatively manageable today. Keep track of hourly fluctuations in your planner.'}\n\n*Feel free to ask me about safe workout timings, mask types, indoor air purification, or commuter precautions!*`,
+    isOutOfDomain: false,
+  };
 }

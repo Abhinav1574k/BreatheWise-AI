@@ -87,26 +87,31 @@ export async function generateDailyPlan(input: PlannerInput): Promise<PlannerRes
     ],
   });
 
-  // 2. Morning Exercise or Indoor Alternative
+  // 2. Exercise Slot: Morning
+  const chosenActivity = input.activityType || 'running';
   if (input.exercisePreference === 'morning') {
     const workoutPoint = getPointForHour(6);
-    const isOutdoorOk = workoutPoint.aqi <= 150;
+    const isOutdoorOk = workoutPoint.aqi <= 150 && chosenActivity !== 'gym';
     schedule.push({
       id: 'plan_morning_workout',
       timeSlot: '06:00 AM – 07:00 AM',
-      title: isOutdoorOk ? 'Outdoor Morning Workout' : 'Indoor Strength & Mobility Training',
+      title: chosenActivity === 'gym' 
+        ? 'Indoor Gym Workout' 
+        : isOutdoorOk 
+        ? `Outdoor Morning ${chosenActivity.charAt(0).toUpperCase() + chosenActivity.slice(1)}` 
+        : 'Indoor Mobility & Strength Alternative',
       activityType: isOutdoorOk ? 'outdoor_fitness' : 'indoor_fitness',
       status: workoutPoint.aqi <= 100 ? 'safe' : workoutPoint.aqi <= 200 ? 'caution' : 'hazardous',
       predictedAqi: workoutPoint.aqi,
       category: workoutPoint.category,
       pm2_5: workoutPoint.pm2_5,
       recommendation: isOutdoorOk 
-        ? 'Safe for outdoor aerobic training. Focus on shaded parks.' 
-        : 'Shift cardio indoors. High ventilation rate outside risks deep lung particle deposition.',
+        ? `Safe for outdoor ${chosenActivity}. Focus on shaded park loops.` 
+        : `Shift ${chosenActivity} indoors. High minute ventilation outside risks deep lung particle deposition.`,
       rationale: `Predicted AQI is ${workoutPoint.aqi} (${workoutPoint.category}). ${isOutdoorOk ? 'Particulate concentrations are within tolerable aerobic thresholds.' : 'Exercise ventilation exceeds 50 L/min, dramatically accelerating particle inhalation.'}`,
       actionableChecklist: isOutdoorOk
-        ? ['Route away from high-density bus/truck corridors', 'Wear breathable UV sunglasses', 'Stay hydrated']
-        : ['Perform yoga, pilates, or indoor resistance training', 'Turn air purifier to high clean-air mode'],
+        ? ['Route away from high-density bus/truck corridors', 'Wear breathable sunglasses', 'Stay hydrated']
+        : ['Perform indoor treadmill, yoga, or calisthenics', 'Ensure indoor air purifier is running'],
     });
   }
 
@@ -152,7 +157,36 @@ export async function generateDailyPlan(input: PlannerInput): Promise<PlannerRes
     ],
   });
 
-  // 5. Evening Commute (around 18:00)
+  // 5. Afternoon Exercise Alternative (if preferred)
+  if (input.exercisePreference === 'afternoon') {
+    const afternoonPoint = getPointForHour(15);
+    const isOutdoorOk = afternoonPoint.aqi <= 150 && chosenActivity !== 'gym';
+    schedule.push({
+      id: 'plan_afternoon_workout',
+      timeSlot: '03:00 PM – 04:00 PM',
+      title: chosenActivity === 'gym'
+        ? 'Afternoon Gym Training'
+        : isOutdoorOk
+        ? `Afternoon ${chosenActivity.charAt(0).toUpperCase() + chosenActivity.slice(1)} Session`
+        : 'Indoor Cardio & Conditioning',
+      activityType: isOutdoorOk ? 'outdoor_fitness' : 'indoor_fitness',
+      status: afternoonPoint.aqi <= 100 ? 'safe' : 'caution',
+      predictedAqi: afternoonPoint.aqi,
+      category: afternoonPoint.category,
+      pm2_5: afternoonPoint.pm2_5,
+      recommendation: isOutdoorOk
+        ? `Afternoon solar mixing offers clean exposure window for ${chosenActivity}.`
+        : 'Moderate particulates; indoor workout recommended.',
+      rationale: `Convective boundary mixing is strongest during mid-afternoon (Predicted AQI: ${afternoonPoint.aqi}).`,
+      actionableChecklist: [
+        'Hydrate with electrolytes',
+        'Avoid high-sun direct exposure during peak UV index',
+        'Finish workout before evening traffic inversion starts',
+      ],
+    });
+  }
+
+  // 6. Evening Commute (around 18:00)
   const eveningCommutePoint = getPointForHour(18);
   schedule.push({
     id: 'plan_evening_commute',
@@ -174,11 +208,38 @@ export async function generateDailyPlan(input: PlannerInput): Promise<PlannerRes
     ],
   });
 
-  // 6. Evening Fitness or Night Recovery
-  const nightPoint = getPointForHour(20);
+  // 7. Evening Exercise (if preferred)
+  if (input.exercisePreference === 'evening') {
+    const eveningWorkoutPoint = getPointForHour(19);
+    const isOutdoorOk = eveningWorkoutPoint.aqi <= 120 && chosenActivity !== 'gym';
+    schedule.push({
+      id: 'plan_evening_workout',
+      timeSlot: '07:30 PM – 08:30 PM',
+      title: chosenActivity === 'gym'
+        ? 'Evening Indoor Gym Workout'
+        : isOutdoorOk
+        ? `Evening Outdoor ${chosenActivity.charAt(0).toUpperCase() + chosenActivity.slice(1)}`
+        : `Indoor ${chosenActivity.charAt(0).toUpperCase() + chosenActivity.slice(1)} Alternative (Gym / Indoor Training)`,
+      activityType: isOutdoorOk ? 'outdoor_fitness' : 'indoor_fitness',
+      status: eveningWorkoutPoint.aqi <= 100 ? 'safe' : eveningWorkoutPoint.aqi <= 200 ? 'caution' : 'hazardous',
+      predictedAqi: eveningWorkoutPoint.aqi,
+      category: eveningWorkoutPoint.category,
+      pm2_5: eveningWorkoutPoint.pm2_5,
+      recommendation: isOutdoorOk
+        ? 'Cooler evening conditions are acceptable for moderate exertion.'
+        : 'Nocturnal boundary layer inversion is setting in; train indoors to avoid smog inhalation.',
+      rationale: `Evening air often traps particulate emissions (projected AQI: ${eveningWorkoutPoint.aqi}). Indoor air with active HEPA filtration is safer.`,
+      actionableChecklist: isOutdoorOk
+        ? ['Wear reflective gear for visibility', 'Keep cardio duration under 45 mins']
+        : ['Exercise in room with closed windows', 'Ensure air purifier is running on medium fan speed'],
+    });
+  }
+
+  // 8. Night Recovery / Sleeping Environment Setup
+  const nightPoint = getPointForHour(21);
   schedule.push({
     id: 'plan_night_recovery',
-    timeSlot: '08:00 PM – 10:00 PM',
+    timeSlot: '09:00 PM – 10:30 PM',
     title: 'Home Air Sanctuary & Sleep Environment Setup',
     activityType: 'recovery',
     status: nightPoint.aqi <= 100 ? 'safe' : 'caution',

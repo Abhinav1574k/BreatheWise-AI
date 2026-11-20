@@ -36,7 +36,7 @@ export const DashboardPage: React.FC = () => {
           <div className="flex items-center space-x-2 text-xs text-slate-400">
             <span>Environmental Telemetry</span>
             <span>•</span>
-            <span className="text-emerald-400 font-mono">CPCB NAQI Reference</span>
+            <span className="text-emerald-400 font-mono">Modelled CPCB Framework</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight flex items-center gap-2">
             Air Intelligence Dashboard

@@ -119,7 +119,7 @@ export const PlannerPage: React.FC = () => {
           <span>Your Schedule & Preferences</span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 text-xs">
           {/* Wake up */}
           <div className="space-y-1.5">
             <label className="text-slate-400 font-medium">Wake-up Time</label>
@@ -162,9 +162,25 @@ export const PlannerPage: React.FC = () => {
               className="w-full bg-[#172330] border border-white/10 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500"
             >
               <option value="morning">Morning (06:00 - 08:00)</option>
-              <option value="afternoon">Afternoon (12:00 - 15:00)</option>
-              <option value="evening">Evening (18:00 - 20:00)</option>
+              <option value="afternoon">Afternoon (14:00 - 16:00)</option>
+              <option value="evening">Evening (18:30 - 20:30)</option>
               <option value="none">Rest / No workout today</option>
+            </select>
+          </div>
+
+          {/* Activity Type */}
+          <div className="space-y-1.5">
+            <label className="text-slate-400 font-medium">Workout Activity</label>
+            <select
+              value={activityType}
+              onChange={(e) => setActivityType(e.target.value as any)}
+              className="w-full bg-[#172330] border border-white/10 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500"
+            >
+              <option value="running">Outdoor Running</option>
+              <option value="cycling">Outdoor Cycling</option>
+              <option value="walking">Brisk Walking</option>
+              <option value="gym">Indoor Gym / Fitness</option>
+              <option value="rest">Recovery / Rest</option>
             </select>
           </div>
         </div>

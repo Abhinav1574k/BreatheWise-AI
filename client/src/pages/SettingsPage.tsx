@@ -255,6 +255,45 @@ export const SettingsPage: React.FC = () => {
           </div>
         </div>
 
+        {/* Notification & Advisory Alerts */}
+        <div className="p-6 rounded-2xl bg-[#101923] border border-white/10 shadow-card space-y-4 text-xs">
+          <div className="flex items-center space-x-3 border-b border-white/5 pb-3">
+            <Bell className="w-5 h-5 text-emerald-400" />
+            <div>
+              <h3 className="text-base font-bold text-white">Alerts & Notification Thresholds</h3>
+              <p className="text-xs text-slate-400">Configure real-time air quality event alerts and daily briefings.</p>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <label className="flex items-center justify-between p-3.5 rounded-xl bg-[#172330]/40 border border-white/5 cursor-pointer hover:bg-[#172330]/60 transition-colors">
+              <div>
+                <span className="font-semibold text-slate-200 block text-sm">Severe Pollution Surge Alert</span>
+                <span className="text-[11px] text-slate-400">Receive warning notifications when ambient Modelled AQI crosses Poor / Severe (&gt; 200)</span>
+              </div>
+              <input
+                type="checkbox"
+                checked={highAlert}
+                onChange={(e) => setHighAlert(e.target.checked)}
+                className="rounded bg-[#080D14] border-white/20 text-emerald-500 focus:ring-0 w-4 h-4 ml-3"
+              />
+            </label>
+
+            <label className="flex items-center justify-between p-3.5 rounded-xl bg-[#172330]/40 border border-white/5 cursor-pointer hover:bg-[#172330]/60 transition-colors">
+              <div>
+                <span className="font-semibold text-slate-200 block text-sm">Daily Morning Meteorological Brief</span>
+                <span className="text-[11px] text-slate-400">Synthesize morning boundary layer forecast and optimal workout hour at 07:00 AM</span>
+              </div>
+              <input
+                type="checkbox"
+                checked={dailyBrief}
+                onChange={(e) => setDailyBrief(e.target.checked)}
+                className="rounded bg-[#080D14] border-white/20 text-emerald-500 focus:ring-0 w-4 h-4 ml-3"
+              />
+            </label>
+          </div>
+        </div>
+
         {/* Display Theme */}
         <div className="p-6 rounded-2xl bg-[#101923] border border-white/10 shadow-card flex items-center justify-between text-xs">
           <div className="space-y-0.5">
