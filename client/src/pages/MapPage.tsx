@@ -89,9 +89,7 @@ export const MapPage: React.FC = () => {
 
   const centerCoords: [number, number] = [currentLocation.latitude, currentLocation.longitude];
 
-  const tileUrl = isDarkMode
-    ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-    : "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
+  const tileUrl = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 
   return (
     <div className="space-y-6 pb-12">
@@ -142,10 +140,9 @@ export const MapPage: React.FC = () => {
           >
             <ChangeMapView coords={centerCoords} />
 
-            {/* Carto basemap tiles adapting to active theme */}
+            {/* OpenStreetMap basemap tiles (no API key required; dark mode styled via CSS) */}
             <TileLayer
-              key={isDarkMode ? 'dark-tiles' : 'light-tiles'}
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
               url={tileUrl}
             />
 

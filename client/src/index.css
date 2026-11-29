@@ -227,6 +227,12 @@ html.light .shadow-card {
   font-family: 'Inter', sans-serif !important;
 }
 
+/* Dark-mode styling for OpenStreetMap tiles without needing an external dark tile API key */
+html.dark .leaflet-tile-pane,
+:root:not(.light) .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+}
+
 .leaflet-popup-content-wrapper {
   background: var(--surface) !important;
   color: var(--text-primary) !important;
